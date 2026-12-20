@@ -1,9 +1,9 @@
-﻿# RetainIQ progress
+# RetainIQ progress
 
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/04-Workbook-and-EDA.txt.
+Next file is Codex-Prompts/05-Database-and-Import.txt.
 
 ## GitHub connection before Step 03
 
@@ -17,7 +17,7 @@ Next file is Codex-Prompts/04-Workbook-and-EDA.txt.
 | 01 | Git and Virtual Environment | Done | Passed |
 | 02 | Proposal and Plan | Done | Passed |
 | 03 | App Foundation | Done | Passed |
-| 04 | Workbook and EDA | Pending | Pending |
+| 04 | Workbook and EDA | Done | Passed |
 | 05 | Database and Import | Pending | Pending |
 | 06 | Login and Roles | Pending | Pending |
 | 07 | Inventory | Pending | Pending |
@@ -91,3 +91,13 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check from RetainIQ: .\.venv\Scripts\python.exe -m streamlit run app/main.py. Open the displayed URL, select Inventory and return to Dashboard. Expect empty metrics. Browser visual comparison is pending. Login, imports, live figures and models are future work.
 - Viva question: Why use dashes? An unavailable measurement cannot establish zero sales.
 - Suggested commit: feat(app): build the offline RetainIQ Streamlit shell
+
+## 04 Workbook and EDA
+
+- Added app/analytics streaming, classification SQL, reconciliation and charts, notebook 01, tests/test_analytics.py, requirements-data.txt and docs/DATA_DICTIONARY.md. Updated README, dev dependencies and tracker. All generated files remain under ignored data/processed/retail.
+- Ran .\.venv\Scripts\python.exe -m app.analytics.workbook with RETAINIQ_WORKBOOK pointing to the private sibling XLSX. Both eight-column headers matched. Read-only extraction took 56.29 seconds. Sheet counts 525,461 and 541,910 sum to 1,067,371 (delta zero). Date span 2009-12-01 to 2011-12-09. Missing customer IDs 243,007 and descriptions 4,382. No invalid dates.
+- Ran .\.venv\Scripts\python.exe -m app.analytics.audit in 5.11 seconds. Raw signed GBP 19,287,250.568 less 22,523 overlap lines (377,488.45), 6,029 nonpositive prices (-158,676.14) and one positive cancellation (373.57) gives 19,068,064.688 before rounding. Cross-sheet matches span 1–9 December 2010. Preserved 11,802 included repeat occurrences.
+- 1,019,654 sales and 19,164 refunds yield 1,038,818 included lines. Line rounding gives GBP 19,068,064.67 (identified 16,343,669.02 plus anonymous 2,724,395.65). Inspect nonpositive prices and flagged extremes before business use. 5,878 identified buyers have purchases. Separate scenario covers 3,223 product codes. Stock and costs remain unknown in the source.
+- Ran .\.venv\Scripts\python.exe -m app.analytics.charts, pip check and python -m pytest -q --tb=short in the child environment. Ten tests passed including the earlier AppTest suite. Executed notebook code cells without saving outputs and checked both SVG charts reconcile to the same pence total.
+- Manual check: open the local sales.html and inspect the partial final month. Database import remains pending. Viva question: Why keep anonymous sales? They contribute to revenue but cannot establish individual repeat purchases.
+- Suggested commit: feat(data): reconcile retail history and isolate demo inventory estimates

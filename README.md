@@ -27,3 +27,16 @@ No workbook is required. To use a local path, copy .env.example to .env if absen
 ```
 
 Streamlit AppTest checks the dashboard and page transitions offline. Training dependencies will be added separately to requirements-ml.txt when needed. See the [roadmap](docs/ROADMAP.md) and [acceptance plan](docs/TRACEABILITY.md).
+
+## Offline workbook analysis
+
+Install requirements-dev.txt as above or just requirements-data.txt for the three standalone commands below. Run from the repository root. The example assumes the original private workbook is in the sibling reference folder.
+
+```powershell
+$env:RETAINIQ_WORKBOOK = (Resolve-Path '..\Final Year Project\Data Set\online_retail_II.xlsx').Path
+.\.venv\Scripts\python.exe -m app.analytics.workbook
+.\.venv\Scripts\python.exe -m app.analytics.audit
+.\.venv\Scripts\python.exe -m app.analytics.charts
+```
+
+Run each command only after the previous command succeeds. Extraction refreshes both cached sheets. Audit refreshes classified partitions, quality.json and the isolated demo_inventory.parquet. Open data/processed/retail/sales.html locally or use notebooks/01_eda_cleaning.ipynb in a Python notebook environment with the data dependencies installed. No database or live stock is changed. Keep data outputs private and clear notebook outputs before staging. See the [field definitions and simulation rules](docs/DATA_DICTIONARY.md).
