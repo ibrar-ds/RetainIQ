@@ -1,0 +1,11 @@
+﻿# RetainIQ workflow
+
+- Keep D:\RetainIQ-FYP open. Work inside RetainIQ. Keep generated data on D. Treat Final Year Project and Codex-Prompts as private read-only siblings. Leave personal materials alone. Use isolated test folders where needed.
+- Read PROGRESS.md, relevant docs and Git status first. NEXT or continue selects only the first unfinished numbered file in ../Codex-Prompts. Resume a blocked step first. For a new chat use EXTRA-Resume-New-Chat.txt with the tracker. Stop after the requested step.
+- Follow the final proposal for behavior and the HTML prototype for presentation. Record conflicts in docs/DECISIONS.md. Keep docs/TRACEABILITY.md aligned with tests and docs/ROADMAP.md aligned with prompts.
+- Use .\.venv\Scripts\python.exe from the child for Python, -m pip and -m pytest. Use portable paths, small documented functions, types and English code and docs. Keep Streamlit views thin, enforce role checks in services and use atomic database writes. Train offline and avoid future data in features.
+- Run prompt checks and relevant prior regressions. Use synthetic data and isolated databases. Fix failures and rerun. Record commands, results, changed files, pending checks, blockers and next file in PROGRESS.md. Track build and test separately. Distinguish plans from measured results.
+- Preserve existing work. Keep Git in the child only. Review explicit paths before staging. Exclude secrets, references, private data, databases, environments, models and backups. NEXT never authorizes publication. Require explicit approval for remote writes.
+- Use only the existing https://github.com/ibrar-ds/RetainIQ.git repository. Never create a duplicate, force push, rewrite shared history or overwrite existing work. Verify fetch and push URLs and inspect remote history before connecting or pushing. Pause on divergence.
+- After each successfully tested module, review the diff and staged file list for private material, run git diff --cached --check and make a focused local commit with a concise imperative subject and relevant scope. Report its hash, checks and destination. Ask before every push and wait for explicit approval for those commits. Keep unrelated changes unstaged.
+- Explain progress in simple Roman Urdu with a manual check, suggested commit message and useful viva practice.

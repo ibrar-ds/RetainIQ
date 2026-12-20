@@ -1,0 +1,83 @@
+﻿# RetainIQ progress
+
+Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
+NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
+
+Next file is Codex-Prompts/03-App-Foundation.txt.
+
+## GitHub connection before Step 03
+
+- Use the existing https://github.com/ibrar-ds/RetainIQ.git only. After successful module tests prepare a reviewed local commit and ask before each push. Never force push or overwrite work.
+- Updated .gitignore, AGENTS.md, docs/ROADMAP.md and this tracker. git check-ignore --no-index passed 35 exclusion and nine inclusion cases. The child interpreter confirmed isolated Python 3.11. Verified local push.default simple and pull.ff only.
+- GitHub CLI verified ibrar-ds and the private, empty ibrar-ds/RetainIQ repository. git ls-remote --symref returned no refs. Added origin, verified fetch and push URLs with git remote -v and ran git fetch origin successfully. Configured a repository-local GitHub no-reply author. Windows Git status works for this child. First push requires approval.
+
+| Step | Task | Build | Test |
+| --- | --- | --- | --- |
+| 00 | Start D Drive | Done | Passed |
+| 01 | Git and Virtual Environment | Done | Passed |
+| 02 | Proposal and Plan | Done | Passed |
+| 03 | App Foundation | Pending | Pending |
+| 04 | Workbook and EDA | Pending | Pending |
+| 05 | Database and Import | Pending | Pending |
+| 06 | Login and Roles | Pending | Pending |
+| 07 | Inventory | Pending | Pending |
+| 08 | Checkout and CSV | Pending | Pending |
+| 09 | Customer Ledger | Pending | Pending |
+| 10 | Dashboard and Revenue | Pending | Pending |
+| 11 | Churn Features | Pending | Pending |
+| 12 | Train Churn | Pending | Pending |
+| 13 | SHAP and Churn Page | Pending | Pending |
+| 14 | Forecast | Pending | Pending |
+| 15 | Inventory Insights | Pending | Pending |
+| 16 | Reports | Pending | Pending |
+| 17 | Settings Backup Help | Pending | Pending |
+| 18 | Integration and UI | Pending | Pending |
+| 19 | Documentation and Viva | Pending | Pending |
+| 20 | GitHub Repository | Pending | Pending |
+| 21 | Review Commit Push | Pending | Pending |
+| 22 | Fresh Clone and Handover | Pending | Pending |
+
+## 01 Git and Virtual Environment
+
+Ran these commands from D:\RetainIQ-FYP\RetainIQ after confirming no existing repository or environment. The sandbox launcher listed no interpreters, so the installed Python 3.11 executable created the environment directly.
+
+```powershell
+git init -b main
+git rev-parse --show-toplevel
+git remote
+git config --local --name-only --list
+& "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe" -m venv .venv
+.\.venv\Scripts\python.exe -m pip --version
+git status -sb -uall
+git check-ignore -- .env .venv/Scripts/python.exe data/raw/a.csv a.db-wal
+git check-ignore -- .env.example
+```
+
+- Created .git and .venv in the child only. Added .gitignore and .vscode/settings.json and updated PROGRESS.md. No remote, staging or commits. Confirm local author name and email before committing.
+- Python assertions verified 3.11.9, sys.prefix != sys.base_prefix, the resolved D drive environment and the configured executable. pip 24.0 runs inside .venv. All 18 private/generated sample paths were ignored. The placeholder .env.example stays visible. Get-FileHash showed unchanged global Git and VS Code settings.
+- Keep the parent open. The child setting applies when RetainIQ is a workspace folder. From the parent, use Ctrl+Shift+P, Python: Select Interpreter, Enter interpreter path and choose D:\RetainIQ-FYP\RetainIQ\.venv\Scripts\python.exe. The live editor selection has not been verified.
+- Optional activation from the child is `.\.venv\Scripts\Activate.ps1`. If scripts are restricted, run `.\.venv\Scripts\python.exe --version` directly. Use that executable with -m pip for installs.
+- Viva question: Why isolate dependencies? Each project can use compatible package versions without changing other projects.
+- Suggested commit message: `chore: configure local Python environment and Git exclusions`
+
+## 00 Start D Drive
+
+- Get-Location and Get-ChildItem -Force confirmed D:\RetainIQ-FYP with Final Year Project and Codex-Prompts. All 23 numbered titles read.
+- Get-ChildItem 'Final Year Project','Final Year Project\Data Set','Final Year Project\Diagrams Images' -File found the final proposal PDF, README.md, File structer.txt, HTML prototype, UX Design .PNG, eight diagram files and Data Set\online_retail_II.xlsx. Python zipfile testzip() passed on the workbook. Data validation follows in 04.
+- New-Item -ItemType Directory -Path .\RetainIQ succeeded. Only RetainIQ/PROGRESS.md created. Python shutil.disk_usage reported 310.5 GiB free.
+- git rev-parse --show-toplevel and git -C RetainIQ status --short both reported no repository, as expected. No remote operations or Git initialization.
+- Get-Command git,gh,py,python and git --version found Git 2.56.1.windows.2, py and Python 3.12.10 (64-bit) at the user-local Python312 installation. py -0p listed no interpreters. gh unavailable on PATH.
+- No prior tests. No Step 00 blockers.
+
+## Prerequisites verified after Step 00
+
+Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user session, py -0p listed both versions, py -3.11 loaded venv and ensurepip on 3.11.9, py -3.11 -m pip --version returned 24.0, and python --version remained 3.12.10. After refreshing PATH, gh --version returned 2.108.0. Authentication is pending. In Step 01 use py -3.11 -m venv .venv inside RetainIQ. If the sandbox launcher cannot see registered versions, use the Python311 executable under the user's LocalAppData\Programs\Python directory.
+
+## 02 Proposal and Plan
+
+- Added AGENTS.md, docs/TRACEABILITY.md, docs/DECISIONS.md and docs/ROADMAP.md. Updated this tracker. All requested references were accessible. Reviewed the PDF using pdftotext -enc UTF-8, DOCX and viva text via zipfile and ElementTree, README, tree and prototype via Get-Content, and diagrams and UX via scaled previews.
+- Ran inline assertions through .\.venv\Scripts\python.exe - comparing pdftotext output with all 19 ID and printed page pairs, seven quality attributes, eleven HTML navigation labels and 23 numbered prompt files. All matched. Python 3.11 isolation, git rev-parse --show-toplevel, git status -sb -uall and git check-ignore .env .venv/Scripts/python.exe data/raw/test.csv passed.
+- Passed means documentation coverage only. Application tests, model evaluation and usability trials remain pending. Review proposed Staff CSV permissions, ABC restrictions, stock thresholds and timing target before release. No inaccessible inputs. No commit or publication.
+- Manual check: compare FR-06 and FR-14 with Sales entry and Customers and bills in docs/DECISIONS.md.
+- Viva question: Why separate checkout from the ledger? A cashier needs the current payment to finish a sale while historical debts and account controls require Admin access.
+- Suggested commit message: docs: map proposal requirements to acceptance checks and implementation steps
