@@ -3,20 +3,20 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/03-App-Foundation.txt.
+Next file is Codex-Prompts/04-Workbook-and-EDA.txt.
 
 ## GitHub connection before Step 03
 
 - Use the existing https://github.com/ibrar-ds/RetainIQ.git only. After successful module tests prepare a reviewed local commit and ask before each push. Never force push or overwrite work.
 - Updated .gitignore, AGENTS.md, docs/ROADMAP.md and this tracker. git check-ignore --no-index passed 35 exclusion and nine inclusion cases. The child interpreter confirmed isolated Python 3.11. Verified local push.default simple and pull.ff only.
-- GitHub CLI verified ibrar-ds and the private, empty ibrar-ds/RetainIQ repository. git ls-remote --symref returned no refs. Added origin, verified fetch and push URLs with git remote -v and ran git fetch origin successfully. Configured a repository-local GitHub no-reply author. Windows Git status works for this child. First push requires approval.
+- GitHub CLI verified ibrar-ds and the private, empty ibrar-ds/RetainIQ repository. git ls-remote --symref returned no refs. Added origin, verified fetch and push URLs with git remote -v and ran git fetch origin successfully. Configured a repository-local GitHub no-reply author. Windows Git status works for this child. The first approved push published 741507b.
 
 | Step | Task | Build | Test |
 | --- | --- | --- | --- |
 | 00 | Start D Drive | Done | Passed |
 | 01 | Git and Virtual Environment | Done | Passed |
 | 02 | Proposal and Plan | Done | Passed |
-| 03 | App Foundation | Pending | Pending |
+| 03 | App Foundation | Done | Passed |
 | 04 | Workbook and EDA | Pending | Pending |
 | 05 | Database and Import | Pending | Pending |
 | 06 | Login and Roles | Pending | Pending |
@@ -81,3 +81,13 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check: compare FR-06 and FR-14 with Sales entry and Customers and bills in docs/DECISIONS.md.
 - Viva question: Why separate checkout from the ledger? A cashier needs the current payment to finish a sale while historical debts and account controls require Admin access.
 - Suggested commit message: docs: map proposal requirements to acceptance checks and implementation steps
+
+## 03 App Foundation
+
+- Added app/main.py, app/config.py, app/components/shell.py, app/services/workspace.py and package initializers for app, components, services, db, ml and utils. Added .env.example, .streamlit/config.toml, README.md, requirements.txt, requirements-dev.txt, requirements-ml.txt and tests/test_foundation.py. Updated this tracker.
+- Installed Streamlit 1.68.0, python-dotenv 1.2.4 and pytest 9.2.0 in the child environment. No training dependencies added. Installation required Windows network access. Reproduce with .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt.
+- .\.venv\Scripts\python.exe -m pip check passed. .\.venv\Scripts\python.exe -m pytest -q --tb=short -o faulthandler_timeout=45 passed all eight tests in Windows including AppTest navigation through eleven pages, return to Dashboard, missing data, imports and local configuration. Earlier checks passed for 44 ignore cases, 19 requirements, seven attributes, 11 prototype labels and 23 steps.
+- Sandbox server startup timed out. In Windows, launched python -m streamlit run app/main.py --server.port 64767 via the child interpreter. GET /_stcore/health returned ok on 127.0.0.1 and the temporary server was stopped.
+- Manual check from RetainIQ: .\.venv\Scripts\python.exe -m streamlit run app/main.py. Open the displayed URL, select Inventory and return to Dashboard. Expect empty metrics. Browser visual comparison is pending. Login, imports, live figures and models are future work.
+- Viva question: Why use dashes? An unavailable measurement cannot establish zero sales.
+- Suggested commit: feat(app): build the offline RetainIQ Streamlit shell
