@@ -100,6 +100,10 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             assert not app.exception and app.metric[0].value == "£12.99"
             assert app.metric[-2].value == "£10.00"
             assert app.metric[-1].value == "£2.99"
+        elif page == "Inventory insights":
+            assert app.metric[0].label == "All products"
+            assert app.dataframe[0].value.iloc[0]["Code"] == "A1"
+            assert "ABC" in app.dataframe[0].value.columns
         elif page == "Forecast":
             assert "No saved forecast" in app.info[0].value
             assert any(b.label == "Refresh Predictions" for b in app.main.button)

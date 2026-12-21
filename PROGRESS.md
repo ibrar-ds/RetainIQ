@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/15-Inventory-Insights.txt.
+Next file is Codex-Prompts/16-Reports.txt.
 
 ## GitHub connection before Step 03
 
@@ -28,7 +28,7 @@ Next file is Codex-Prompts/15-Inventory-Insights.txt.
 | 12 | Train Churn | Done | Passed |
 | 13 | SHAP and Churn Page | Done | Passed |
 | 14 | Forecast | Done | Passed |
-| 15 | Inventory Insights | Pending | Pending |
+| 15 | Inventory Insights | Done | Passed |
 | 16 | Reports | Pending | Pending |
 | 17 | Settings Backup Help | Pending | Pending |
 | 18 | Integration and UI | Pending | Pending |
@@ -242,3 +242,23 @@ Viva question — Why choose top products again at every origin? Using later sal
 Next file is Codex-Prompts/15-Inventory-Insights.txt.
 
 Suggested commit — feat(forecast): backtest daily demand and publish role-aware 30-day estimates
+
+## Step 15 — Inventory insights
+
+Step 14 commit f78f541 was pushed and verified on origin/main. Step 15 is local pending approval.
+
+Added app/services/insights.py, app/components/insights.py, tests/test_insights.py and docs/INVENTORY_INSIGHTS.md. Updated app/main.py, tests/test_foundation.py, README.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Checks using .\.venv\Scripts\python.exe
+
+- -m pytest tests/test_insights.py -q --tb=short passed three tests. Stock 25, daily demand 10, standard deviation 2 and four lead days gave 6.6 safety units, a 46.6 reorder point, 22 suggested units and 2.5 days of cover.
+- Python stdin with PRAGMA query_only=ON compared workbook quantities against Step 04 demo_inventory.parquet. All 3,223 simulated quantities matched. The other 1,709 of 4,932 products had unknown stock. Sequential scanning reduced this check from 13.59 to 2.64 seconds locally.
+- -m pip check passed. -m pytest -q --tb=short passed all 50 tests in 33.86 seconds with 12 existing Prophet pandas deprecation warnings.
+
+Manual check — Inventory insights > Workbook > Simulate stock and 7-day lead time. Check the Reorder and Fast movers views. Live stock remains unchanged. Real historical quantities and lead times remain unavailable.
+
+Viva question — Why is the order zero at the reorder point? This rule fills only the shortfall to the point. Equality leaves no shortfall.
+
+Next file is Codex-Prompts/16-Reports.txt. No outstanding verification blockers.
+
+Suggested commit — feat(inventory): add stock cover, replenishment and role-based inventory insights

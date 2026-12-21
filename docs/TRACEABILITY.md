@@ -59,3 +59,7 @@ app/services/churn.py, app/ml/churn_score.py and app/components/churn.py impleme
 ## FR-15 delivered
 
 app/ml/forecasting.py and app/ml/train_forecast.py implement rolling evaluation and offline estimates. app/services/forecast.py and app/components/forecast.py provide versioned refresh and role-specific results. tests/test_forecast.py covers calendar gaps, zero handling, cutoff isolation, reproducibility, role restrictions and failed refresh. tests/test_foundation.py verifies the empty state.
+
+## FR-16 delivered
+
+app/services/insights.py and app/components/insights.py provide role-specific planning. tests/test_insights.py checks exact thresholds, ABC boundaries, fresh and stale forecasts, missing inputs, simulation and Staff data isolation. tests/test_foundation.py verifies Admin navigation. See docs/INVENTORY_INSIGHTS.md for definitions.

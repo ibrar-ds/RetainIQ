@@ -129,3 +129,7 @@ As Admin, open Churn risk, select Workbook and press Refresh scores. See [the re
 ## Step 14 forecasts
 
 See [forecast training, backtests and refresh instructions](docs/FORECAST.md). Review the latest report in [Notebook 04](notebooks/04_forecast.ipynb). Admin publishes predictions on Forecast with Refresh Predictions.
+
+## Step 15 inventory insights
+
+Open Inventory insights for stock cover, reorder suggestions, fast movers and inactive stock. The Workbook simulation is optional. See [units, assumptions and limitations](docs/INVENTORY_INSIGHTS.md).

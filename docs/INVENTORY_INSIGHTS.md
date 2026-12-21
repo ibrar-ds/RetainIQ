@@ -1,0 +1,15 @@
+# Inventory insights
+
+Choose Live shop for current operational records or Workbook for 9 December 2011. This page is read-only. Its suggested quantities never change stock, reorder settings or orders.
+
+## Assumptions fixed before evaluation
+
+- Use active products and calendar days. Count only positive sale quantities for demand. Missing days after observation begins count as zero. Returns affect net sales only. The final workbook day ends at 12:50 and today may be incomplete.
+- Use the mean of 30 published daily product estimates when current. Otherwise use the previous 30 days through the cutoff or the shorter observed window. Measure daily variability with the population standard deviation over the same historical window including zero days. Live observation begins at the earliest recorded stock movement or sale. With fewer than seven observed days flag new products and withhold replenishment estimates. An item with no evidence of availability has unknown history.
+- Lead demand in units = daily demand × lead days. Safety stock in units = 1.65 × daily standard deviation × square root of lead days. This assumes independent demand and fixed lead time. The normal approximation is illustrative and may be unreliable for irregular orders.
+- Reorder point in units = lead demand + safety stock. Suggest the minimum whole units needed to reach that point, rounding the positive shortfall up. Equality means zero suggested units. Use unrounded inputs. Zero lead means immediate supply. Missing lead time prevents a reorder calculation.
+- Cover in days = stock / daily demand. No demand means no finite cover estimate. Zero stock is Out of stock. With positive demand, High means cover below lead time, Watch means at or below the buffer-inclusive reorder point, otherwise Low. Unknown stock prevents cover, suggested quantity and risk calculations.
+- Fast movers are up to ten active products with the most positive units sold during the last 30 days, ties by code. Compare against the preceding 30 days only when both windows are observed.
+- Dead stock requires positive known stock and at least the selected number of calendar days since the last positive sale, inclusive at 90 by default. For never-sold items use the first recorded movement. A recent restock does not reset a previous sale date. This flags items for review and cannot prove uninterrupted shelf availability.
+- Admin ABC uses positive net GBP sales per item over 90 days including the cutoff. Sort by descending sales then code. Classify by cumulative share before each item, A below 80%, B below 95%, C thereafter. Nonpositive contributors are unclassified. Staff queries omit monetary data and ranking by value.
+- Workbook inventory is unknown by default. The optional simulation reproduces the Step 04 rule for eligible five-digit product codes with optional letters. Assume 14 days of supply based on 90 days of sales rounded up, plus an illustrative seven-day supplier lead time. Codes with no qualifying sales have no estimate. Simulated quantities never establish real dead stock.
