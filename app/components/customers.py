@@ -93,7 +93,8 @@ def _directory(engine, token, source, blocked):
     query = st.text_input("Search by name, code or phone", max_chars=120)
     matches = ledger.search(engine, token, source, query, blocked=blocked)
     if not matches:
-        st.info("No matching customers.")
+        st.info("No matching customers. Check the source and search terms. "
+                    "For historical customer codes, choose Workbook.")
         return
     options = {r["code"]: r for r in matches}
     code = st.selectbox("Customer", list(options), key=f"customer_{source}_{blocked}",

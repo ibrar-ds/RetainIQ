@@ -88,7 +88,7 @@ def main() -> None:
         st.rerun()
     status = workbook_status(workbook_path()) if user.role == "Admin" else ""
     navigation(user, status)
-    st.title(page)
+    st.title(page, anchor="main-content")
     if page != "Sales entry":
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)

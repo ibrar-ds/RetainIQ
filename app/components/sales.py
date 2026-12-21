@@ -6,6 +6,7 @@ from hashlib import sha256
 import streamlit as st
 
 from app.services import history_csv, inventory, sales
+from app.components.shell import select_page
 
 
 def money(pence):
@@ -45,6 +46,7 @@ def _bill(engine, token):
     options = {p["code"]: p for p in sales.products(engine, token)}
     if not options:
         st.info("No active items in stock. Add or restock a product in Inventory first.")
+        st.button("Open inventory", on_click=select_page, args=("Inventory",))
         return
     key = st.session_state.setdefault("sale_request", uuid4().hex)
     code, details = _customer(engine, token)

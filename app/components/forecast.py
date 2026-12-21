@@ -48,7 +48,8 @@ def render(engine, token):
     if data["stale"]:
         st.warning("Last saved forecast shown. Source data or predictions may be out of date.")
     dates = data["dates"]
-    st.caption(f"30-day estimates · {dates[0]} to {dates[-1]} · Version {data['version']}")
+    version = f" · Version {data['version']}" if data["admin"] else ""
+    st.caption(f"30-day estimates · {dates[0]} to {dates[-1]}{version}")
     if not data["validated"]:
         st.warning("Short history. Baseline only, without a validation period.")
     if source == "retail_ii" and data["cutoff"] == "2011-12-09":
@@ -65,8 +66,9 @@ def render(engine, token):
     labels.update({f"{r['code']} · {r['name']}": r for r in products})
     item = labels[st.selectbox("Daily history and estimates", list(labels))]
     _chart(item, dates, data["cutoff"])
-    st.caption(f"{item['method']} · {HELP[item['method']]} "
-               "Missing days count as zero. No validated uncertainty interval is available.")
+    if data["admin"]:
+        st.caption(f"{item['method']} · {HELP[item['method']]}")
+    st.caption("Missing days count as zero. No validated uncertainty interval is available.")
     with st.expander("All 30 daily estimates"):
         st.dataframe([{"Date": d, "Estimate": v} for d, v in zip(dates, item["estimates"])],
                      hide_index=True, width="stretch")

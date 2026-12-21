@@ -92,7 +92,7 @@ def help_center(engine, token):
     guide, faq, about, contact = st.tabs(["Quick guide", "FAQ", "About us", "Contact"])
     with guide:
         st.write("1. Open Inventory to check available products and quantities.")
-        st.write("2. Use Sales entry for a customer or walk-in sale. Check the bill before saving.")
+        st.write("2. Use Sales entry for an existing or new customer. Check the bill before saving.")
         st.write("3. Review Dashboard, Forecast and Inventory insights. Choose Live shop for "
                  "current records or Workbook for the historical example.")
         if actor.role == "Admin":

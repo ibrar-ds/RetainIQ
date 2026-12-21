@@ -1,6 +1,7 @@
-"""Role-scoped sales snapshots. Only the database connection pool is cached."""
+"""Role-scoped sales snapshots. Cache only deterministic category labels here."""
 
 from calendar import monthrange
+from functools import lru_cache
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 import json
@@ -21,6 +22,7 @@ RULES = {
 }
 
 
+@lru_cache(maxsize=8192)
 def inferred_category(name):
     words = set((name or "").upper().replace("-", " ").split())
     return next((label for label, keys in RULES.items() if words.intersection(keys)), "Unclassified")

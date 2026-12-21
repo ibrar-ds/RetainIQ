@@ -143,6 +143,8 @@ def snapshot(engine, token, source):
                     sales.append(row.revenue_pence / 100)
         series = meta["series"]
         for item in series:
+            if not admin:
+                item.pop("method", None)
             if item["target"] == "Revenue":
                 item["estimates"] = sales
             else:
@@ -150,5 +152,5 @@ def snapshot(engine, token, source):
             if item["target"] == "Products":
                 item["name"] = names[item["code"]] or item["code"]
                 item["change"] = sum(item["estimates"]) - sum(item["history"][-30:])
-        return dict(admin=admin, version=model.version, stale=stale, dates=dates,
+        return dict(admin=admin, version=model.version if admin else None, stale=stale, dates=dates,
                     cutoff=meta["cutoff"], validated=meta["validated"], series=series)

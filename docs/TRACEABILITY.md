@@ -1,6 +1,6 @@
 # Acceptance plan
 
-Each row was checked against section 2.2.1 of Final version of RetainIQ_FYP-I_Proposal.pdf. Page numbers are printed pages. Tests are planned, none have run. See [decisions](DECISIONS.md) for proposed interpretations.
+Each row was checked against section 2.2.1 of Final version of RetainIQ_FYP-I_Proposal.pdf. Page numbers are printed pages. See [integration evidence](INTEGRATION.md) for executed checks, timings and remaining manual work. See [decisions](DECISIONS.md) for proposed interpretations.
 
 | ID | Page | Step / module | Planned pytest case | Pass condition |
 | --- | --- | --- | --- | --- |

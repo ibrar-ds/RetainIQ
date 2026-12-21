@@ -1,4 +1,4 @@
-"""Read-only navigation and empty states for the foundation release."""
+"""Role-aware navigation and responsive layout."""
 
 import streamlit as st
 
@@ -29,7 +29,22 @@ def navigation(user: Account, status: str) -> str:
     current = st.session_state.setdefault("page", "Dashboard")
     st.html("""
     <style>
-    .stMainBlockContainer {padding-top:4rem;max-width:1250px}
+    .stMainBlockContainer {padding-top:3.75rem;max-width:1250px}
+    [data-testid="stCaptionContainer"] p {color:#455971}
+    [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
+    [data-testid="stMetricValue"] > div {white-space:normal}
+    :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
+        outline:3px solid #094e99 !important;outline-offset:2px;
+    }
+    [data-baseweb="tab-list"] {overflow-x:auto;padding:5px}
+    [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:1rem}
+    @media (max-width:760px) {
+        .stMainBlockContainer {padding:3.75rem 1rem 2rem}
+        [data-testid="stSidebar"] button[kind] {min-height:44px !important}
+        [data-testid="stMain"] [data-testid="stColumn"] {min-width:100% !important}
+        [data-testid="stMain"] button {min-height:44px}
+        h1 {overflow-wrap:anywhere}
+    }
     [data-testid="stSidebar"] .stVerticalBlock {gap:4px}
     [data-testid="stSidebar"] button[kind] {
         justify-content:flex-start; border:0; border-radius:8px;
@@ -38,12 +53,13 @@ def navigation(user: Account, status: str) -> str:
     [data-testid="stSidebar"] button[kind] p {font-size:14px}
     [data-testid="stSidebar"] button[kind]:hover {background:#e9eef4}
     [data-testid="stSidebar"] button[kind="primary"] {
-        background:#deecfc; color:#145597; font-weight:600;
+        background:#deecfc; color:#104579; font-weight:600; box-shadow:inset 4px 0 #1767b0;
     }
     h1 {font-size:1.8rem}
     </style>
     """)
     with st.sidebar:
+        st.markdown("[Skip to page content](#main-content)")
         st.markdown("### :blue[:material/trending_up:] RetainIQ")
         st.caption("Retention and revenue intelligence")
         st.divider()

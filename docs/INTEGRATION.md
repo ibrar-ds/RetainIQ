@@ -1,0 +1,67 @@
+# Integration and interface review
+
+## What the timings measure
+
+Windows build 26200, Intel Core i7-1355U, Python 3.11.9, Streamlit 1.68.0. Run the integration test with pytest -s to print timings. Each row starts a fresh authenticated AppTest session on that page in the same Python process, then reruns the default view five times. The first column includes session setup within AppTest. It excludes package installation, browser startup and interactive login. Imports and the connection pool can be warm across pages. This is a small synthetic shop with a live sale, a model fixture and a published forecast. Workbook views open without real history. These figures cannot predict full production latency.
+
+| Page | First render (s) | Median of five reruns (s) | Comparison with the HTML mockup and UX image |
+| --- | ---: | ---: | --- |
+| Dashboard | 0.855 | 0.040 | Metric cards, time controls and stock summary. Shortcuts carry the source to Forecast and Insights, plus Admin churn. |
+| Inventory | 0.287 | 0.065 | Add form, search, category and status controls. Live catalogue only. |
+| Sales entry | 0.192 | 0.021 | Customer, cart, payment and receipt. No-stock shortcut opens Inventory. |
+| Revenue | 0.151 | 0.023 | Admin period comparison, metric cards and chart choices. |
+| Churn risk | 0.171 | 0.020 | Refresh, band cards, search, exposure and explanations. Missing models show instructions. |
+| Customers and bills | 0.193 | 0.025 | Search, ledger, bill list and block controls. Empty search suggests checking the source. |
+| Forecast | 0.141 | 0.014 | Estimates, history and product direction. Staff projection removes financial data and model identifiers and methods. |
+| Inventory insights | 0.136 | 0.020 | Reorder targets, movers and idle stock. Admin value groups remain separate. |
+| Reports | 0.136 | 0.015 | Filtered previews plus two downloads. |
+| Users and settings | 0.147 | 0.036 | Accounts, preferences, activity and backups organized into tabs. |
+| Help Center | 0.177 | 0.020 | Guide, questions, About and Contact use tabs for narrow layouts. |
+
+The local HTML defines the page order and role differences. The UX image informs sidebar hierarchy, summary cards and narrow layouts. The application retains its blue theme. The prototype's role switch, hardcoded results and unrelated shop integrations are excluded. Real authorization controls the sidebar and service queries.
+
+All small-shop warm medians met the proposed three-second target. In an additional read-only check on 4,932 workbook products, the inventory history and estimation calculation took 3.456 seconds initially and a median 1.449 seconds over five more runs. Category grouping took 0.046 and 0.006 seconds respectively. These two checks measure computation only. A bounded cache holds category classifications for up to 8,192 description strings. Session authorization, money, customer data and stock results are queried afresh.
+
+## Functional evidence
+
+| Requirement | Test evidence |
+| --- | --- |
+| FR-01 | test_auth covers login, expiry, hashing and logout. |
+| FR-02 | test_auth, test_forecast, test_reports and test_insights exercise Staff denial and filtered responses. |
+| FR-03 | test_inventory covers saved fields and cost privacy. |
+| FR-04 | test_inventory covers deactivation and retained sales. |
+| FR-05 | test_inventory checks low and critical stock boundaries. |
+| FR-06 | test_shop_journey reconciles a two-line £30 Staff sale with £20 paid and £10 later settled. |
+| FR-07 | test_sales checks CSV validation and replay. |
+| FR-08 | test_sales covers invalid carts, blocked accounts, rollback and a last-unit race. |
+| FR-09 | test_analytics_dashboard covers period, source and category filters. |
+| FR-10 | test_periods_and_csv checks £120 vs £100 and undefined percentage change. |
+| FR-11 | test_churn_page checks unrounded probability thresholds and stale results. |
+| FR-12 | test_shap_and_stale_snapshot checks each signed contribution and probability reconstruction. |
+| FR-13 | test_churn_page verifies exposure, annual boundaries and blocked identities. |
+| FR-14 | test_customers covers payments, searches, blocked identities and role restrictions. |
+| FR-15 | test_forecast covers dates, method selection, failed publication and quantity-only Staff access. |
+| FR-16 | test_insights checks days of cover, safety stock, reorders, ABC and inactivity boundaries. |
+| FR-17 | test_reports reopens CSV and Excel files for all six reports. |
+| FR-18 | test_admin checks persisted settings, audit, last Admin protection and isolated restore. |
+| FR-19 | test_admin checks Staff contact validation and mocked mail. test_foundation opens the Admin guide. |
+
+## Quality evidence and remaining checks
+
+- Reliability and security. The end-to-end test checks a blocked sale, role projections, saved forecasts, local messages, restore integrity and session removal. Contact delivery is isolated. No real mail is sent.
+- Explainability. Churn contributions reconcile in automated tests. Forecast views distinguish estimates and describe the method for Admin. Product demand and model accuracy remain subject to the limitations in the forecasting and churn guides.
+- Browser usability. Chrome 159.0.8154.110 checked login by Enter, Tab between navigation buttons, activation by Enter, all eleven Admin headings, page-level horizontal overflow at widths 1366 and 390, and sign-out. Staff controls are checked in AppTest. The mobile check resizes the viewport after desktop navigation.
+- Manual follow-up. Observe an untrained Admin adding a product, saving a sale and finding revenue without coaching. Check touch navigation, keyboard-only form completion, screen reader focus order, 200% zoom and chart labels on a physical small screen. Full-workbook end-to-end browser timing and a second machine remain unverified. No accessibility conformance claim is made.
+
+## Repeat the checks
+
+Run from the project root with the development dependencies installed. Browser checks additionally use Chrome and Playwright installed in an isolated test folder.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q --tb=short
+.\.venv\Scripts\python.exe -m pytest tests/test_integration.py -q -s
+.\.venv\Scripts\python.exe -m pip install --target .venv\browser-tools playwright==1.66.1
+$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path
+.\.venv\Scripts\python.exe tests/browser_smoke.py
+~~~

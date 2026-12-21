@@ -75,6 +75,7 @@ def test_refresh(tmp_path, monkeypatch):
     user_view = forecast.snapshot(engine, staff, "live")
     assert "Revenue" not in str(user_view) and "123.45" not in str(user_view)
     assert len(user_view["dates"]) == 30
+    assert user_view["version"] is None and all("method" not in s for s in user_view["series"])
     assert user_view["series"][1]["estimates"] == [3]*30
     saved = forecast.snapshot(engine, admin, "live")
     assert saved["series"][0]["estimates"] == [123.45]*30

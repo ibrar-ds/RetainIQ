@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/18-Integration-and-UI.txt.
+Next file is Codex-Prompts/19-Documentation-and-Viva.txt.
 
 ## GitHub connection before Step 03
 
@@ -31,7 +31,7 @@ Next file is Codex-Prompts/18-Integration-and-UI.txt.
 | 15 | Inventory Insights | Done | Passed |
 | 16 | Reports | Done | Passed |
 | 17 | Settings Backup Help | Done | Passed |
-| 18 | Integration and UI | Pending | Pending |
+| 18 | Integration and UI | Done | Automated checks passed |
 | 19 | Documentation and Viva | Pending | Pending |
 | 20 | GitHub Repository | Pending | Pending |
 | 21 | Review Commit Push | Pending | Pending |
@@ -309,3 +309,26 @@ Suggested commit — feat(admin): manage accounts, preferences, backups and loca
 Added app/services/contact_mail.py and updated app/services/admin.py, app/components/administration.py, tests/test_admin.py, .env.example, README.md and this tracker. Gmail notifications use a fixed local account after the inbox transaction commits. The private .env stays ignored. Live delivery awaits a Google App Password and has not been tested. No external messages were sent.
 
 Project Python -m pip check passed. -m pytest -q --tb=short passed 66 tests with 12 existing Prophet warnings. Mock SMTP verified the recipient, reply address, acceptance, failed authentication and local fallback. Next roadmap file remains 18-Integration-and-UI.txt.
+
+## Integration and UI
+
+Published 17f1cee and ae2dff0 to origin/main and verified the remote revision. Private Gmail settings were excluded. The integration commit is local pending approval.
+
+Updated app/main.py, components administration, analytics, customers, forecast, sales and shell, services analytics and forecast, tests/test_forecast.py, README.md, docs/TRACEABILITY.md and PROGRESS.md. Added tests/test_integration.py, tests/browser_smoke.py and docs/INTEGRATION.md.
+
+Commands and evidence using .\.venv\Scripts\python.exe
+
+- -m pytest tests/test_integration.py -q -s --tb=short passed the synthetic shop workflow and all eleven AppTest pages. First authenticated renders ranged from 0.136 to 0.855 s and five-run warm medians from 0.014 to 0.065 s. See docs/INTEGRATION.md for target coverage, measurements and scope.
+- Read-only Python stdin workbook check covered 4,932 products. First inventory estimate took 3.456 s and median warm computation took 1.449 s.
+- -m pip check passed. -m pytest -q --tb=short passed 68 tests locally in 73.70 s and on a temporary git checkout-index export in 198.55 s using the same venv. Both reported 12 existing Prophet pandas warnings.
+- Installed Playwright 1.66.1 with -m pip install --target .venv/browser-tools --only-binary=:all: playwright. Ran tests/browser_smoke.py using headless Chrome on localhost. Keyboard login and navigation, 11 desktop and narrow layouts and logout passed. On a clean export Windows briefly locked the demo file during cleanup. Added bounded retry for WinError 32 and reran the clean browser test successfully including cleanup.
+
+Manual checks pending — Unassisted usability observation, physical touch and assistive technology checks, full workbook browser timings and testing on a second machine. No live sales or email were created.
+
+Manual check — Select Live shop on Dashboard, open Forecast and confirm Live shop remains selected.
+
+Viva question — Why cache category labels only? Their mapping is deterministic while roles, money and stock can change between requests.
+
+Next file is Codex-Prompts/19-Documentation-and-Viva.txt.
+
+Suggested commit — feat(ui): streamline navigation and verify integrated retail workflows

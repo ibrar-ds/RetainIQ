@@ -1,0 +1,130 @@
+"""Optional local Chrome checks. Run with the project venv and Playwright installed."""
+
+from contextlib import contextmanager
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from urllib.request import urlopen
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app.components.shell import PAGES
+from app.db import database
+from app.services import auth
+
+
+def check(page, secret):
+    page.set_default_timeout(20000)
+    page.get_by_label("Username", exact=True).fill("Owner")
+    field = page.get_by_label("Password", exact=True)
+    field.fill(secret)
+    field.press("Enter")
+    page.get_by_role("heading", name="Dashboard", exact=True).wait_for()
+    sidebar = page.locator('[data-testid="stSidebar"]')
+    button = sidebar.get_by_role("button", name="Inventory", exact=True)
+    button.focus()
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.innerText.includes('Sales entry')")
+    page.keyboard.press("Enter")
+    page.get_by_role("heading", name="Sales entry", exact=True).wait_for()
+    print("Keyboard login, Tab and Enter OK", flush=True)
+    for name in PAGES:
+        page.set_viewport_size(dict(width=1366, height=768))
+        sidebar.get_by_role("button", name=name, exact=True).click()
+        page.get_by_role("heading", name=name, exact=True).wait_for()
+        page.wait_for_timeout(400)
+        for width in (1366, 390):
+            page.set_viewport_size(dict(width=width, height=800))
+            page.wait_for_timeout(350)
+            assert not page.locator('[data-testid="stException"]').count(), name
+            assert page.evaluate("""() => {
+                const main = document.querySelector('[data-testid="stMain"]');
+                return main.scrollWidth <= main.clientWidth + 2;
+            }"""), (name, width)
+        print("LAYOUT", name, flush=True)
+    page.set_viewport_size(dict(width=1366, height=768))
+    sidebar.get_by_role("button", name="Sign out", exact=True).click()
+    page.get_by_label("Username", exact=True).wait_for()
+
+
+@contextmanager
+def demo_directory():
+    """Allow Windows to release pending file handles after the demo server exits."""
+    folder = TemporaryDirectory(dir=ROOT)
+    try:
+        yield folder.name
+    finally:
+        for attempt in range(21):
+            try:
+                folder.cleanup()
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) != 32 or attempt == 20:
+                    raise
+                time.sleep(0.25)
+
+
+def run():
+    with demo_directory() as temp, socket.socket() as probe:
+        folder = Path(temp)
+        path = folder / "demo.sqlite3"
+        engine = database.engine_for(path)
+        database.migrate(engine)
+        secret = secrets.token_urlsafe()
+        auth.create_admin(engine, "Owner", secret)
+        engine.dispose()
+        script = folder / "demo.py"
+        script.write_text("""from contextlib import contextmanager
+from pathlib import Path
+from app.db import database
+from app.services import contact_mail, forecast, churn
+from app.main import main
+base = Path(__file__).parent
+database.DATABASE = base / 'demo.sqlite3'
+contact_mail.ROOT = base
+forecast.FOLDER = base / 'forecast'
+churn.MODELS = base / 'churn' / 'h90'
+main()
+""", encoding="utf-8")
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        url = f"http://127.0.0.1:{port}"
+        proc = subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(script),
+                                 "--server.address=127.0.0.1", f"--server.port={port}",
+                                 "--server.headless=true", "--server.fileWatcherType=none"],
+                                cwd=ROOT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            for _ in range(80):
+                if proc.poll() is not None:
+                    raise RuntimeError("Demo server stopped")
+                try:
+                    with urlopen(url+"/_stcore/health", timeout=1) as response:
+                        if response.read() == b"ok":
+                            break
+                except OSError:
+                    time.sleep(0.25)
+            else:
+                raise TimeoutError("Demo server not ready")
+            with sync_playwright() as driver:
+                browser = driver.chromium.launch(channel="chrome", headless=True)
+                try:
+                    page = browser.new_page(viewport=dict(width=1366, height=768))
+                    page.goto(url)
+                    check(page, secret)
+                    print("Chrome", browser.version, "passed", flush=True)
+                finally:
+                    browser.close()
+        finally:
+            proc.terminate()
+            proc.wait(timeout=15)
+
+
+if __name__ == "__main__":
+    run()

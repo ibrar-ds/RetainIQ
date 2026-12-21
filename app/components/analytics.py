@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 import plotly.graph_objects as go
 import streamlit as st
 from app.services.admin import preferences
+from app.components.shell import select_page
 
 from app.services import analytics as stats
 
@@ -73,6 +74,14 @@ def _finance(current, source, category):
         b.metric("All open balances at period end", value(current["open"], "revenue"), border=True)
 
 
+def _open(target, source):
+    """Carry supported dashboard sources into the chosen destination."""
+    key = {"Churn risk": "churn_source", "Forecast": "forecast_source",
+           "Inventory insights": "insight_source"}[target]
+    st.session_state[key] = source
+    select_page(target)
+
+
 def render(engine, token, page):
     revenue = page == "Revenue"
     a, b, c = st.columns([1, 1, 1])
@@ -137,3 +146,12 @@ def render(engine, token, page):
                                         ("low", "Low stock"), ("critical", "Out of stock")]):
                 col.metric(label, data["stock"][key], border=True)
             st.caption("Current live inventory, independent of app date.")
+        if source == "csv":
+            st.caption("Choose Workbook or Live shop for predictions and inventory insights.")
+            return
+        actions = ["Forecast", "Inventory insights"]
+        if data["admin"]:
+            actions.insert(0, "Churn risk")
+        for col, target in zip(st.columns(len(actions)), actions):
+            col.button(f"Open {target.lower()}", key=f"open_{target}", width="stretch",
+                       on_click=_open, args=(target, source))
