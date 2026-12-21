@@ -2,34 +2,69 @@
 [data-testid="stAppDeployButton"], html[data-riq] [data-testid="stThemeSwitcher"] {
     display:none !important;
 }
-#riq-theme {
-    display:inline-flex; position:relative; align-items:center; margin-right:6px;
-    color:#E7F0FA; color-scheme:dark;
+:root {
+    --riq-panel:#142338; --riq-line:#30435A; --riq-text:#E7F0FA; --riq-muted:#ACC0D6;
+    --riq-active:#173F46; --riq-accent:#71EDCF; --riq-hover:#1C3048; --riq-logo:#09786F;
 }
-html[data-riq="White"] #riq-theme {color:#253852; color-scheme:light}
-#riq-theme select {
-    appearance:none; font:500 .86rem system-ui; padding:7px 28px 7px 34px;
-    border:1px solid #8195AB55; border-radius:9px; background:transparent;
-    color:inherit; cursor:pointer;
+html[data-riq="White"] {
+    --riq-panel:white; --riq-line:#D6E1EB; --riq-text:#152B42; --riq-muted:#52657A;
+    --riq-active:#D9F4EF; --riq-accent:#06655C; --riq-hover:#EDF3F7; --riq-logo:#087E75;
 }
-#riq-theme select:hover {background:#8095AA18}
-#riq-theme::before, #riq-theme::after {content:""; position:absolute; pointer-events:none}
+html[data-riq="Black"] {
+    --riq-panel:#141414; --riq-line:#383838; --riq-text:#F4F4F4; --riq-muted:#B8B8B8;
+    --riq-active:#16362F; --riq-accent:#80F2D9; --riq-hover:#222; --riq-logo:#105E54;
+}
+#riq-theme, #riq-options button {
+    display:flex; align-items:center; gap:10px; cursor:pointer; color:var(--riq-text);
+    background:transparent; border:0; font:500 14px system-ui; border-radius:10px;
+}
+#riq-theme {padding:9px 12px; margin-right:6px}
 #riq-theme::before {
-    left:11px; width:14px; height:14px; border-radius:50%; border:1.5px solid;
+    content:""; width:16px; height:16px; border-radius:50%; border:1.5px solid;
     background:linear-gradient(90deg,currentColor 50%,transparent 50%);
 }
 #riq-theme::after {
-    right:12px; width:6px; height:6px; border:solid; border-width:0 1.5px 1.5px 0;
+    content:""; width:6px; height:6px; border:solid; border-width:0 1.5px 1.5px 0;
     transform:translateY(-2px) rotate(45deg);
 }
+#riq-theme:hover, #riq-theme:has(+ :popover-open), #riq-options button:hover {
+    background:var(--riq-hover);
+}
+#riq-options {
+    position:fixed; inset:54px 16px auto auto; margin:0; width:min(268px,92vw);
+    padding:10px; border:1px solid var(--riq-line); border-radius:18px;
+    background:var(--riq-panel); color:var(--riq-text); box-shadow:0 14px 42px #0003;
+    max-height:calc(100dvh - 64px); overflow:auto;
+}
+#riq-options strong {display:block; font:600 13px system-ui; margin:5px 10px 10px}
+#riq-options button {width:100%; padding:9px 10px; margin-top:3px; gap:14px}
+#riq-options button[aria-pressed="true"] {color:var(--riq-accent); background:var(--riq-active)}
+#riq-options button[aria-pressed="true"]::after {
+    content:""; width:7px; height:13px; border:solid; border-width:0 2px 2px 0;
+    transform:rotate(45deg); margin:0 8px 3px auto;
+}
+#riq-options button::before {
+    content:""; width:48px; height:32px; border-radius:6px; border:1px solid #8297AC55;
+    background:linear-gradient(#16B8A2 0 0) 2px 7px/9px 4px,
+        linear-gradient(var(--tile) 0 0) 16px 6px/12px 8px,
+        linear-gradient(var(--tile) 0 0) 31px 6px/12px 8px,
+        linear-gradient(var(--tile) 0 0) 16px 17px/27px 9px,
+        linear-gradient(90deg,var(--rail) 28%,var(--page) 28%);
+    background-repeat:no-repeat;
+}
+#riq-options [value="Default"] {--page:#132337; --rail:#09111E; --tile:#40607C}
+#riq-options [value="White"] {--page:#FFF; --rail:#DFE9F3; --tile:#C3D6E7}
+#riq-options [value="Black"] {--page:#101010; --rail:#000; --tile:#424242}
 html[data-riq="Black"] :is([data-testid="stApp"], [data-testid="stHeader"],
     [data-testid="stMain"], [data-testid="stSidebar"]) {background:#000 !important}
 html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
+    .react-aria-ComboBox > [role="group"], [data-testid="stDateInputField"],
     [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"]) {
-    background:#141414 !important;
+    background:var(--riq-panel) !important;
 }
-@media(max-width:560px) {
-    #riq-theme select {font-size:13px; min-height:40px}
+html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
+    .react-aria-ComboBox > [role="group"], [data-testid="stDateInputField"]):not(:focus-within) {
+    border-color:var(--riq-line);
 }
 </style>
 <script>
@@ -38,13 +73,41 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
     const menu = document.querySelector('[data-testid="stMainMenu"]');
     if (!menu || document.getElementById("riq-theme")) return;
     const choices = ["Default", "White", "Black"];
-    const group = document.createElement("label");
+    const group = document.createElement("button");
     group.id = "riq-theme";
-    group.title = "Theme";
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", "Theme");
-    for (const name of choices) select.add(new Option(name, name));
-    group.append(select);
+    group.type = "button";
+    group.setAttribute("aria-label", "Theme");
+    const panel = document.createElement("div");
+    panel.id = "riq-options";
+    panel.popover = "auto";
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", "Appearance");
+    const heading = document.createElement("strong");
+    heading.textContent = "Appearance";
+    panel.append(heading);
+    group.popoverTargetElement = panel;
+    const buttons = choices.map(name => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = button.value = name;
+        button.onclick = () => {
+            panel.hidePopover();
+            choose(name, true);
+        };
+        panel.append(button);
+        return button;
+    });
+    panel.addEventListener("toggle", () => {
+        if (panel.matches(":popover-open")) {
+            panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        }
+    });
+    panel.onkeydown = event => {
+        const step = {ArrowDown:1, ArrowUp:-1}[event.key];
+        if (!step) return;
+        event.preventDefault();
+        buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length].focus();
+    };
     const key = "retainiq.appearance";
     function choose(name, interactive = false) {
         const base = name === "White" ? "Light" : "Dark";
@@ -58,20 +121,25 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
             if (option) option.click();
             if (trigger.getAttribute("aria-expanded") === "true") trigger.click();
             if (!option) {
+                panel.remove();
                 group.remove();
                 delete document.documentElement.dataset.riq;
                 return;
             }
             document.documentElement.dataset.riq = name;
-            select.value = name;
-            if (interactive) select.focus({preventScroll:true});
-            else if (document.activeElement === trigger) trigger.blur();
+            group.textContent = name;
+            for (const button of buttons) {
+                button.setAttribute("aria-pressed", String(button.value === name));
+            }
+            requestAnimationFrame(() => {
+                if (interactive) group.focus({preventScroll:true});
+                else if (document.activeElement === trigger) trigger.blur();
+            });
             try { localStorage.setItem(key, name); } catch {}
         }
         requestAnimationFrame(apply);
     }
-    select.onchange = () => choose(select.value, true);
-    menu.before(group);
+    menu.before(group, panel);
     let saved;
     try { saved = localStorage.getItem(key); } catch {}
     choose(choices.includes(saved) ? saved : "Default");

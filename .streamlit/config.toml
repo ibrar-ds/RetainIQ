@@ -25,12 +25,12 @@ textColor = "#E7F0FA"
 borderColor = "#364C64"
 
 [theme.light.sidebar]
-backgroundColor = "#201D24"
-secondaryBackgroundColor = "#322F37"
-textColor = "#F8F7FA"
-primaryColor = "#FF5267"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EDF3F7"
+textColor = "#152B42"
+primaryColor = "#096A66"
 
 [theme.dark.sidebar]
-backgroundColor = "#201D24"
+backgroundColor = "#09111E"
 secondaryBackgroundColor = "#18283B"
 textColor = "#EBF5FF"

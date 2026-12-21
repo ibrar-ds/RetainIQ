@@ -388,4 +388,10 @@ Replaced the missing inline SVG with a three-bar HTML/CSS mark at login and in n
 
 Project Python passed -m pip check and -m pytest -q --tb=short (70 passed, 12 Prophet warnings). Ran tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. Verified the logo dimensions, absence of the heading stripe, theme choices and layout at 1366 and 390 pixels in Chrome. Inspected the White dashboard screenshot from a disposable empty shop. Pending user review before pushing to origin/main.
 
+## Theme and logo correction
+
+Restored the trend arrow in app/components/shell.py and updated the tab icon in app/main.py. Replaced the red accents with theme-specific navigation and a preview menu in .streamlit/config.toml and app/components/theme.html. Updated README.md, docs/GUIDE.md and tests/browser_smoke.py.
+
+Project Python passed -m pip check and -m pytest -q --tb=short (70 passed, 12 upstream warnings). Inspected all three palettes in Chrome with an empty test shop and corrected the navy input backgrounds in Black. Reran tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. All eleven pages passed at both widths, including checks for logo decoding, keyboard selection, Escape and saved appearance. Preview images stay outside Git. No remote changes.
+
 Next file is Codex-Prompts/21-Review-Commit-Push.txt.

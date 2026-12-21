@@ -62,17 +62,11 @@ def appearance() -> None:
     .riq-brand {display:flex; gap:12px; align-items:center; font-size:1.85rem;
         font-weight:800; letter-spacing:-.04em}
     .riq-mark {
-        display:inline-flex; align-items:flex-end; justify-content:center; gap:4px;
-        flex:none; width:44px; height:44px; padding-bottom:10px; box-sizing:border-box;
-        background:linear-gradient(140deg,#FF574B,#D21B41); border-radius:13px;
-        box-shadow:inset 0 1px 0 #FFFFFF50, 0 4px 12px #AB13262E;
+        display:block; flex:none; width:44px; height:44px; border-radius:13px;
+        background:var(--riq-logo) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20d%3D%22M10%2032L20%2021L26%2026L38%2013M28%2013H38V23%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2233%22%20r%3D%224.5%22%20fill%3D%22%237BFFE3%22%2F%3E%3C%2Fsvg%3E") center/cover no-repeat;
     }
-    .riq-mark span {display:block; width:5px; height:11px; background:white; border-radius:3px}
-    .riq-mark span:nth-child(2) {height:18px}
-    .riq-mark span:nth-child(3) {height:25px}
-    [data-testid="stSidebar"] {background:#201D24; color:#F8F7FA}
-    [data-testid="stSidebar"] .riq-brand {color:white}
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#D1CBD7}
+    [data-testid="stSidebar"] {color:var(--riq-text)}
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:var(--riq-muted)}
     [data-testid="stSidebar"] button[kind] > div,
     [data-testid="stSidebar"] button[kind] [data-has-shortcut] {
         display:flex !important; justify-content:flex-start !important;
@@ -103,19 +97,19 @@ def appearance() -> None:
         min-height:40px; padding:6px 16px; background:transparent; color:inherit;
     }
     [data-testid="stSidebar"] button[kind] p {font-size:14px}
-    [data-testid="stSidebar"] button[kind]:hover {background:#FFFFFF14}
+    [data-testid="stSidebar"] button[kind]:hover {background:var(--riq-hover)}
     [data-testid="stSidebar"] button[kind="primary"] {
-        background:#D62240; color:white; font-weight:600;
+        background:var(--riq-active); color:var(--riq-accent); font-weight:600;
     }
     </style>
     """)
 
 
 def brand() -> None:
-    """Use regular HTML elements so the logo survives Streamlit sanitization."""
+    """Display the original trend arrow without embedding inline SVG markup."""
     st.html("""
     <div class="riq-brand">
-      <span class="riq-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="riq-mark" aria-hidden="true"></span>
       RetainIQ
     </div>""")
 

@@ -62,7 +62,7 @@ def account_form(engine: Engine, *, staff: bool = False) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="RetainIQ", page_icon="📈", layout="wide")
+    st.set_page_config(page_title="RetainIQ", page_icon=":material/trending_up:", layout="wide")
     appearance()
     engine = connect(database.DATABASE, len(database.MIGRATIONS))
     token = st.session_state.get("token")
