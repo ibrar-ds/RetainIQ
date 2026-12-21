@@ -70,7 +70,7 @@ def _reconcile(conn, product_id, stock):
         raise ValueError("Stock and movement history disagree. Review the ledger before continuing.")
 
 
-def _movement(conn, actor, product_id, delta, reason):
+def _movement(conn, actor, product_id, delta, reason, *, invoice_id=None):
     item = _product(conn, product_id)
     if not item.active:
         raise ValueError("This product is inactive.")
@@ -79,8 +79,8 @@ def _movement(conn, actor, product_id, delta, reason):
         raise ValueError("Adjustment would make stock negative or exceed the stock limit.")
     conn.exec_driver_sql("UPDATE products SET stock=? WHERE id=?", (balance, product_id))
     conn.exec_driver_sql("""
-        INSERT INTO stock_movements(product_id,user_id,delta,reason) VALUES (?,?,?,?)
-    """, (product_id, actor.id, delta, reason))
+        INSERT INTO stock_movements(product_id,user_id,delta,reason,invoice_id) VALUES (?,?,?,?,?)
+    """, (product_id, actor.id, delta, reason, invoice_id))
     _reconcile(conn, product_id, balance)
     auth._event(conn, "stock_adjusted", actor.id, f"product={product_id} delta={delta}")
     return balance

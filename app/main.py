@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 from sqlalchemy.engine import Engine
 
-from app.components import inventory
+from app.components import inventory, sales
 from app.components.shell import dashboard, navigation, preview
 from app.config import workbook_path
 from app.db import database
@@ -87,10 +87,15 @@ def main() -> None:
     status = workbook_status(workbook_path()) if user.role == "Admin" else ""
     navigation(user, status)
     st.title(page)
+    if page != "Sales entry":
+        st.session_state.pop("receipt", None)
+        st.session_state.pop("sale_request", None)
     if page == "Dashboard":
         dashboard(user)
     elif page == "Inventory":
         inventory.render(engine, token, user.role == "Admin")
+    elif page == "Sales entry":
+        sales.render(engine, token)
     elif page == "Users and settings":
         account_form(engine, staff=True)
         st.caption("More settings are planned for Step 17.")

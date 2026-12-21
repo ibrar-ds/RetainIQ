@@ -81,6 +81,20 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             next(w for w in app.text_input if w.label == "Reason").set_value("Received")
             next(b for b in app.main.button if b.label == "Apply adjustment").click().run()
             assert not app.exception and app.dataframe[0].value.iloc[0]["Stock"] == 7
+        elif page == "Sales entry":
+            app.radio[1].set_value("New customer").run()
+            for label, value in [("Customer code *", "C01"), ("Full name *", "Test Customer"),
+                                 ("Phone *", "0123456789"), ("Location *", "Test"),
+                                 ("Amount paid (£)", "10")]:
+                next(w for w in app.text_input if w.label == label).set_value(value)
+            app.multiselect[0].set_value(["A1"]).run()
+            assert not app.exception
+            next(b for b in app.main.button if b.label == "Save bill").click().run()
+            assert not app.exception and app.success
+            assert app.metric[-1].value == "£2.99"
+            app.main.button[0].click().run()
+            app.radio[0].set_value("Historical CSV").run()
+            assert app.get("file_uploader") and not app.exception
         elif page == "Users and settings":
             submit(app, "cashier", other)
             assert app.success

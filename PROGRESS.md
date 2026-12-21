@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/08-Checkout-and-CSV.txt.
+Next file is Codex-Prompts/09-Customer-Ledger.txt.
 
 ## GitHub connection before Step 03
 
@@ -21,7 +21,7 @@ Next file is Codex-Prompts/08-Checkout-and-CSV.txt.
 | 05 | Database and Import | Done | Passed |
 | 06 | Login and Roles | Done | Passed |
 | 07 | Inventory | Done | Passed |
-| 08 | Checkout and CSV | Pending | Pending |
+| 08 | Checkout and CSV | Done | Passed |
 | 09 | Customer Ledger | Pending | Pending |
 | 10 | Dashboard and Revenue | Pending | Pending |
 | 11 | Churn Features | Pending | Pending |
@@ -131,3 +131,13 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Read-only SQLite inspection found 4,932 historical products, no live items and no movements. No demo values imported. Manual check: refresh Inventory, add an actual item and compare opening quantity with its ledger. Browser visual review and checkout enforcement for inactive items remain pending.
 - Viva question: Why record deltas? Their sum independently verifies the current balance and preserves who changed stock and why.
 - Suggested commit: feat(inventory): manage live products and reconcile stock movements
+
+## 08 Checkout and CSV
+
+- Rechecked approved Step 07 publication after a remote discrepancy. Both git ls-remote and GitHub API verified 64c04ca on main. Step 08 requires separate approval.
+- Added app/components/sales.py, app/services/sales.py, app/services/history_csv.py, app/db/003_checkout.sql and tests/test_sales.py. Updated the migration list, inventory movements, app routing, foundation and database tests, README and tracker.
+- Ran .\.venv\Scripts\python.exe -m pip check and .\.venv\Scripts\python.exe -m pytest -q --tb=short. All 26 tests passed. Verified GBP 400 total, 250 paid and 150 due, signed-out denial, blocked customer, inactive item, unchanged historical prices, one winner for the last unit, duplicate submit, forced rollback after movement one, CSV validation, replay and conflicts. Streamlit AppTest saved a synthetic bill and opened the upload screen.
+- Applied migrate(engine_for()) twice. Schema version 3, foreign key check clean. Counts unchanged for users, customers, products, invoices, items, payments and movements. All three new tables empty. git check-ignore confirmed SQLite and CSV exclusion.
+- Manual check: open Sales entry and download the CSV template. Preview a historical file without confirming to avoid writes. Real checkout requires live stock. A full ledger screen follows in Step 09.
+- Viva question: Why lock before checking stock? Concurrent sales must see the balance after the previous writer commits.
+- Suggested commit: feat(sales): add atomic checkout and validated historical CSV imports

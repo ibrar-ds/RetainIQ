@@ -36,7 +36,7 @@ def test_connections_and_constraints(engine):
     with engine.connect() as a, engine.connect() as b:
         for con in (a, b):
             assert con.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
-            assert con.exec_driver_sql("PRAGMA user_version").scalar() == 2
+            assert con.exec_driver_sql("PRAGMA user_version").scalar() == 3
     with engine.begin() as con:
         for statement in (
             "INSERT INTO products(source,code,stock) VALUES ('live','X',-1)",

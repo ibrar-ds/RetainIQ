@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Sign-in and Staff creation work locally. Inventory changes are live. Checkout and predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. The workbook import runs separately from the UI. Sign-in and Staff creation work locally. Inventory and checkout changes are live. Predictions are pending. Keep this preview on localhost.
 
 ## Quick start
 
@@ -63,7 +63,7 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory is live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory and Sales entry are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
 
@@ -74,3 +74,15 @@ Open Inventory and expand Add item. Use a unique item code, name, category and u
 Both roles can search by code, name or barcode, filter by category and status, and select an item to edit, adjust or deactivate. Zero units are Critical. Positive quantities up to and including the reorder level are Low. Higher quantities are Normal. Deactivation removes the item from active counts and preserves history and its code.
 
 Use Adjust stock for signed changes and explain each change. The balance, movement and audit event commit together. The running balance must match the sum of deltas. Zero opening stock requires no movement. Stock history timestamps are UTC. Historical items and simulated estimates never populate live stock.
+
+## Sales entry
+
+Admin and Staff can open Checkout. First add an active product with stock in Inventory. Use an exact live customer code, phone or name. Resolve ambiguous matches by code. Only code and name are returned. For a new customer, enter a unique code, full name, phone and location. Email is optional. Historical workbook IDs are separate.
+
+Select products, set units, choose the method and enter GBP paid. The default is zero. Review the outstanding balance before saving. Saving writes a real invoice, price snapshots, any payment, stock movements and audit events together. Zero paid leaves the entire amount due. Overpayment is rejected. Retry protection applies to the same submission key. New bill starts a distinct sale. No payment gateway is contacted.
+
+### Historical CSV
+
+Select Historical CSV and download the header template. Use UTF-8 up to 5 MB. Keep invoice numbers, customer codes and product codes as text. Include invoice, date (YYYY-MM-DD), customer_code, name, phone, location, product, quantity, price and paid. The three contact fields may be empty. Use positive whole units and positive GBP prices. Repeat invoice details and the same nonnegative invoice-level payment on each line. Repeated item lines count separately.
+
+Staff can review counts and errors. Admin can also preview the first ten invoice summaries. Correct every error before confirming. The same invoice number and content are skipped on retry even when row order changes. Conflicting versions stop the entire upload. Only import distinct historical invoices. Matching across workbook, CSV and live sources is not automatic. CSV records are isolated in csv_invoices and csv_items and do not change live inventory or receivables.
