@@ -148,4 +148,4 @@ Use Backup to download a consistent SQLite snapshot. Keep this unencrypted file 
 
 ## Help Center
 
-Both roles have access to the guide, FAQ, About us and Contact. Messages are stored locally and appear under Users and settings in the Admin inbox. The app sends no email.
+Both roles have access to the guide, FAQ, About us and Contact. Messages are stored locally and appear under Users and settings in the Admin inbox. Optional Gmail notifications use the same account for sending and receiving. Set RETAINIQ_CONTACT_GMAIL and RETAINIQ_GMAIL_APP_PASSWORD in the private project .env file. Use a Google App Password and keep it out of Git. Without credentials the form saves locally. A failed email leaves the local message intact. Only new submissions trigger notifications.

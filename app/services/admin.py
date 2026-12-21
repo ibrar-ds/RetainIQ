@@ -8,7 +8,7 @@ import re
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from app.services import auth
+from app.services import auth, contact_mail
 from app.services.analytics import DEMO_DATE
 
 PAGE = "Users and settings"
@@ -112,6 +112,7 @@ def contact(engine, token, email, subject, body):
             INSERT INTO contact_messages(user_id,email,subject,body) VALUES (?,?,?,?)
         """, (actor.id, email, subject, body))
         auth._event(conn, "contact_saved", actor.id, f"message={result.lastrowid}")
+    return contact_mail.notify(email, subject, body)
 
 
 def backup(engine, token) -> bytes:

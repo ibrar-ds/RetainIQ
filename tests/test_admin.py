@@ -110,7 +110,8 @@ def test_restore(shop, tmp_path):
     assert admin.overview(db, owner)["events"][0]["Action"] == "backup_created"
 
 
-def test_help(shop):
+def test_help(shop, monkeypatch, tmp_path):
+    monkeypatch.setattr(admin.contact_mail, "ROOT", tmp_path)
     db, owner, staff, _ = shop
     for fields in [("bad", "Subject", "Hello"), ("a@x.test", " ", "Hello"),
                    ("a@x.test", "Subject", ""), ("a@x.test", "S", "x"*2001)]:
@@ -136,3 +137,31 @@ help_center(st.session_state.engine, st.session_state.token)
     view = admin.overview(db, owner)
     assert view["messages"][0]["Message"] == "Private example"
     assert "Private example" not in str(view["events"])
+
+
+def test_contact_mail(shop, monkeypatch, tmp_path):
+    from unittest.mock import MagicMock
+
+    db, owner, staff, _ = shop
+    mail = admin.contact_mail
+    monkeypatch.setattr(mail, "ROOT", tmp_path)
+    smtp = MagicMock()
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", smtp)
+    args = db, staff, "visitor@example.org", "Question", "Hello"
+    assert admin.contact(*args) == "local"
+    smtp.assert_not_called()
+    (tmp_path / ".env").write_text("RETAINIQ_CONTACT_GMAIL=example@gmail.com\n"
+                                   "RETAINIQ_GMAIL_APP_PASSWORD=fake test only demo\n")
+    assert mail.enabled()
+    client = smtp.return_value.__enter__.return_value
+    client.send_message.return_value = {}
+    assert admin.contact(*args) == "accepted"
+    client.login.assert_called_once_with("example@gmail.com", "faketestonlydemo")
+    message = client.send_message.call_args.args[0]
+    assert message["Reply-To"] == args[2]
+    assert message["To"] == message["From"] == "example@gmail.com"
+    assert client.send_message.call_args.kwargs["to_addrs"] == ["example@gmail.com"]
+    client.login.side_effect = mail.smtplib.SMTPAuthenticationError(535, b"test")
+    assert admin.contact(*args) == "failed"
+    assert len(admin.overview(db, owner)["messages"]) == 3
+    assert client.send_message.call_count == 1

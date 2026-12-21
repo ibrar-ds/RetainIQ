@@ -5,7 +5,7 @@ from functools import partial
 
 import streamlit as st
 
-from app.services import admin, auth
+from app.services import admin, auth, contact_mail
 
 
 def _edit(engine, token, users):
@@ -111,15 +111,25 @@ def help_center(engine, token):
         st.write("RetainIQ is a local retail application for sales, inventory and customer retention. "
                  "Its estimates support human decisions. It never places automatic orders.")
     with contact:
-        st.caption("Messages stay in the local Admin inbox. No email is sent. Never enter passwords.")
+        mail = contact_mail.enabled()
+        if mail:
+            st.caption("Your message and reply address will be saved locally and emailed to the Admin. "
+                       "Never include passwords.")
+        else:
+            st.caption("Local Admin inbox only. Email is not configured. Never enter passwords.")
         with st.form("contact_form"):
             email = st.text_input("Your email", max_chars=254)
             subject = st.text_input("Subject", max_chars=120)
             body = st.text_area("Message", max_chars=2000)
-            if st.form_submit_button("Save local message"):
+            if st.form_submit_button("Save and email Admin" if mail else "Save local message"):
                 try:
-                    admin.contact(engine, token, email, subject, body)
-                    st.success("Saved to the local Admin inbox. No email was sent.")
+                    status = admin.contact(engine, token, email, subject, body)
+                    if status == "accepted":
+                        st.success("Saved locally. Gmail accepted the notification for sending.")
+                    elif status == "failed":
+                        st.warning("Saved locally. Email could not be confirmed. Check Gmail settings.")
+                    else:
+                        st.success("Saved to the local Admin inbox. No email was sent.")
                 except ValueError as exc:
                     st.error(str(exc))
     st.button("Back to dashboard", on_click=st.session_state.update, args=({"page": "Dashboard"},))

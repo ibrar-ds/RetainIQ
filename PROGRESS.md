@@ -296,10 +296,16 @@ Checks with .\.venv\Scripts\python.exe
 - Isolated SQLite restore returned integrity ok, zero foreign key violations and zero sessions. Totals matched one bill, 17 units, 3000 pence sold, 1000 paid and 2000 outstanding. The original test session remained valid.
 - Python stdin AppTest using a disposable version 4 database verified migration to version 5 twice, existing settings preservation, saving a low-stock default and the download control. No live restore performed.
 
-Manual check — Open Users and settings > Preferences and Help Center > Contact. A local submission appears in the Admin inbox. The backup excludes trained models and raw data. No external delivery is configured.
+Manual check — Open Users and settings > Preferences and Help Center > Contact. A local submission appears in the Admin inbox. The backup excludes trained models and raw data. Optional Gmail notifications were subsequently added. See the contact update below.
 
 Viva question — Why remove sessions from the snapshot? A restored database should require fresh authentication.
 
 Next file is Codex-Prompts/18-Integration-and-UI.txt. No outstanding verification blockers.
 
 Suggested commit — feat(admin): manage accounts, preferences, backups and local support
+
+## Contact notifications
+
+Added app/services/contact_mail.py and updated app/services/admin.py, app/components/administration.py, tests/test_admin.py, .env.example, README.md and this tracker. Gmail notifications use a fixed local account after the inbox transaction commits. The private .env stays ignored. Live delivery awaits a Google App Password and has not been tested. No external messages were sent.
+
+Project Python -m pip check passed. -m pytest -q --tb=short passed 66 tests with 12 existing Prophet warnings. Mock SMTP verified the recipient, reply address, acceptance, failed authentication and local fallback. Next roadmap file remains 18-Integration-and-UI.txt.
