@@ -1,1 +1,1 @@
-"""Database access and migrations, planned for Step 05."""
+"""SQLite connections, schema migrations and offline history import."""

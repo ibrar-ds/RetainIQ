@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/05-Database-and-Import.txt.
+Next file is Codex-Prompts/06-Login-and-Roles.txt.
 
 ## GitHub connection before Step 03
 
@@ -18,7 +18,7 @@ Next file is Codex-Prompts/05-Database-and-Import.txt.
 | 02 | Proposal and Plan | Done | Passed |
 | 03 | App Foundation | Done | Passed |
 | 04 | Workbook and EDA | Done | Passed |
-| 05 | Database and Import | Pending | Pending |
+| 05 | Database and Import | Done | Passed |
 | 06 | Login and Roles | Pending | Pending |
 | 07 | Inventory | Pending | Pending |
 | 08 | Checkout and CSV | Pending | Pending |
@@ -101,3 +101,14 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Ran .\.venv\Scripts\python.exe -m app.analytics.charts, pip check and python -m pytest -q --tb=short in the child environment. Ten tests passed including the earlier AppTest suite. Executed notebook code cells without saving outputs and checked both SVG charts reconcile to the same pence total.
 - Manual check: open the local sales.html and inspect the partial final month. Database import remains pending. Viva question: Why keep anonymous sales? They contribute to revenue but cannot establish individual repeat purchases.
 - Suggested commit: feat(data): reconcile retail history and isolate demo inventory estimates
+
+## 05 Database and Import
+
+- Approved Step 04 commit f3c1423 was pushed and verified against origin/main. No approval for Step 05 publication yet.
+- Added app/db/001_initial.sql, database.py and import_history.py, tests/test_database.py and updated the db package, requirements.txt, README and progress. SQLAlchemy 2.0.44 manages SQLite. The private database under data/ is excluded from Git.
+- Ran .\.venv\Scripts\python.exe -m app.db.import_history twice. First run added 1,038,818 lines in 109.32 seconds. Second added zero in 51.66 seconds. Both returned 1,906,806,467 pence. Grouped by invoice number within source after finding 83 numbers with varying line times but matching day, customer and country.
+- Independent read-only DuckDB and SQLite checks agreed on lines, net pence, 48,368 invoices, 4,932 products and 5,939 customer IDs including refund-only IDs. Invoice totals, PRAGMA quick_check and foreign_key_check passed. No stock, costs, payments, movements, receivables or customer contact details were invented.
+- Ran pip check, pip install --dry-run --no-index -r requirements-dev.txt and python -m pytest -q --tb=short with the project interpreter. All 13 tests passed including temporary database migration, foreign keys on concurrent connections, rollback, repeat import and historical isolation. git check-ignore confirmed database and journal exclusion.
+- Manual check: repeat the documented offline import on the unchanged snapshot and expect added=0. The UI still uses previews. Login and role checks are next.
+- Viva question: Why is invoice number insufficient as a line ID? An invoice can contain repeated products. The workbook sheet and source row preserve individual occurrences.
+- Suggested commit: feat(db): migrate SQLite schema and import retail history atomically

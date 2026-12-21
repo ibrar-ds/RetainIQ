@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Authentication, database import, transactions and predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Authentication, live transactions and predictions are pending. Keep this preview on localhost.
 
 ## Quick start
 
@@ -40,3 +40,21 @@ $env:RETAINIQ_WORKBOOK = (Resolve-Path '..\Final Year Project\Data Set\online_re
 ```
 
 Run each command only after the previous command succeeds. Extraction refreshes both cached sheets. Audit refreshes classified partitions, quality.json and the isolated demo_inventory.parquet. Open data/processed/retail/sales.html locally or use notebooks/01_eda_cleaning.ipynb in a Python notebook environment with the data dependencies installed. No database or live stock is changed. Keep data outputs private and clear notebook outputs before staging. See the [field definitions and simulation rules](docs/DATA_DICTIONARY.md).
+
+## Local SQLite history
+
+Use the Python 3.11 environment with requirements-dev.txt installed. Complete the workbook analysis first. Run from the project root with other writers stopped.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.db.import_history
+```
+
+The command migrates data/retainiq.sqlite3 and imports included lines from the two Step 04 Parquet partitions. A second run of the same snapshot should report zero added lines. The Streamlit preview does not yet query the database. Keep the SQLite file and any journals private.
+
+### Database rules
+
+- Use app.db.database.engine_for and migrate before first use. SQLite 3.38+ with JSON support is required. Migrations use PRAGMA user_version in a transaction. Append numbered files to MIGRATIONS, using simple semicolon-separated statements. Back up existing data before schema changes.
+- The importer reads 10,000 lines per batch into a temporary table under one write transaction. It checks source identity, item amounts, foreign keys, per-invoice sums and overall totals before commit. Any exception rolls back the import. Reordered, removed or changed source lines require review and a separately rebuilt database.
+- A historical line is identified by the original sheet and Excel row in this fixed workbook. Invoice numbers are unique within each source. Different times within a bill are preserved on items. The earliest timestamp dates the invoice. Reject mixed dates, countries or customers within an invoice.
+- Prices in the source can include fractional pence. Store historical unit prices as integer thousandths of GBP and round signed line amounts to integer pence. Live prices use whole pence. Invoice currency is GBP. invoice_totals sums the signed items.
+- Historical customer and product codes occupy a separate namespace. Each product uses a representative source description, with actual descriptions retained per line. Anonymous invoices have no customer link. Historical payments, stock, costs and receivables are unknown. The receivables view, payments and movements are live-only. The optional demo inventory file is never imported.
