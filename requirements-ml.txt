@@ -1,2 +1,2 @@
-# Add tested training packages when the modelling steps begin.
 -r requirements.txt
+-r requirements-data.txt

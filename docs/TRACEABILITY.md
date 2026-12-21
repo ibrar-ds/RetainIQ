@@ -1,4 +1,4 @@
-﻿# Acceptance plan
+# Acceptance plan
 
 Each row was checked against section 2.2.1 of Final version of RetainIQ_FYP-I_Proposal.pdf. Page numbers are printed pages. Tests are planned, none have run. See [decisions](DECISIONS.md) for proposed interpretations.
 
@@ -43,3 +43,7 @@ Section 2.2.3 has no separate list in extracted PDF text. Use sections 1.3, 1.5,
 - Reconcile both sheets to counts and totals. Audit duplicates, C invoices, returns, nonpositive prices or quantities and missing IDs. Keep valid anonymous sales in totals and exclude them from churn. Deliver a data dictionary, quality report and reproducible simulation rules.
 - Compare Logistic Regression, Random Forest and XGBoost chronologically with training-only preprocessing and balancing. Declare selection metric before validation. Report precision, recall, F1, ROC-AUC, PR-AUC, confusion matrix, calibration and supporting accuracy on held-out data. Review global and individual SHAP.
 - Compare naive, seasonal naive, Prophet and lagged XGBoost on identical rolling origins for daily revenue, units and top products. Report MAE, RMSE and sMAPE with a zero rule. Retain a baseline if stronger.
+
+## FR-11 feature preparation
+
+Step 11 uses app/ml/features.py and app/ml/build_features.py. The tests in tests/test_churn_features.py cover label boundaries, returns, anonymous sales, incomplete observation, future independence and chronological separation. Notebook 02 checks development counts. Model scoring and risk bands remain pending.

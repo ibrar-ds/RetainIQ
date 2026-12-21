@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/11-Churn-Features.txt.
+Next file is Codex-Prompts/12-Train-Churn.txt.
 
 ## GitHub connection before Step 03
 
@@ -24,7 +24,7 @@ Next file is Codex-Prompts/11-Churn-Features.txt.
 | 08 | Checkout and CSV | Done | Passed |
 | 09 | Customer Ledger | Done | Passed |
 | 10 | Dashboard and Revenue | Done | Passed |
-| 11 | Churn Features | Pending | Pending |
+| 11 | Churn Features | Done | Passed |
 | 12 | Train Churn | Pending | Pending |
 | 13 | SHAP and Churn Page | Pending | Pending |
 | 14 | Forecast | Pending | Pending |
@@ -162,3 +162,21 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check: open Dashboard, select Workbook and Month with app date 9 December 2011. Compare the above values, then switch chart styles and inspect Revenue.
 - Viva question: Why can receipts differ from net sales? A payment can arrive in a later period than its invoice.
 - Suggested commit: feat(analytics): connect role-aware dashboard and revenue comparisons
+
+## Step 11 — Churn features
+
+Step 10 commit c849dc0 was pushed to origin/main and verified. Step 11 is local pending approval.
+
+Added app/ml/features.py, app/ml/build_features.py, notebooks/02_churn_features.ipynb, tests/test_churn_features.py and docs/CHURN_FEATURES.md. Updated app/ml/__init__.py, requirements-ml.txt, README.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Checks from the project root using .\.venv\Scripts\python.exe
+
+- -m app.ml.build_features --horizon 90 built five development snapshots with 20,094 buyer-date rows and 19 predictors in 2.59 seconds. Four expanding folds have fully observed training labels.
+- Executed Notebook 02 code cells in order via Python stdin from JSON. All assertions passed. Check the four fold counts against docs/CHURN_FEATURES.md and confirm the reserved date 2011-09-09.
+- -m pip check found no broken requirements. -m pytest -q --tb=short passed all 38 tests including synthetic cutoff, day 90, day 91, censoring and future invariance checks.
+
+Viva question — Why wait for the training label window to close before validation? A label still in progress would use outcomes unavailable at the validation date.
+
+Next file is Codex-Prompts/12-Train-Churn.txt. Training, model selection and final evaluation remain pending. No final test cohort was generated.
+
+Suggested commit — feat(ml): build churn features and chronological validation cohorts

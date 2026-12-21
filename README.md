@@ -106,3 +106,14 @@ Select Workbook, Live shop or CSV history. Workbook opens on 9 December 2011 wit
 - Category filters include only matching lines. A mixed invoice counts once per matching selection. New customers still use their first invoice across all categories. Workbook category labels are approximate keyword matches against representative product descriptions. Unmatched descriptions are Unclassified. Live categories come from Inventory. CSV has no category field.
 - Receipts sum payments by payment date. Open balances cover all live bills through the selected end date less payments through that date. These figures require Live shop with all categories because payments belong to invoices. Stock alerts show current active live inventory independent of historical dates.
 - Staff receive quantities, best sellers by units and current live stock alerts. Financial comparisons and the Revenue page require Admin. Choose Line, Area, Bar, Step or Dots for the chart. Future forecasts and churn scoring are separate modules.
+
+## Step 11 churn features
+
+With the Step 04 partitions available, run from the project root in PowerShell.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
+.\.venv\Scripts\python.exe -m app.ml.build_features --horizon 90
+~~~
+
+Run [Notebook 02](notebooks/02_churn_features.ipynb) with the same environment and horizon. Check for four validation folds and the reserved 2011-09-09 cutoff on the original data. Keep data/processed/churn and notebook outputs private. See [feature definitions and counts](docs/CHURN_FEATURES.md).

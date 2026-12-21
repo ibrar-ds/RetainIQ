@@ -1,1 +1,1 @@
-"""Offline feature engineering and training, planned from Step 11."""
+"""Offline customer feature engineering and model training."""
