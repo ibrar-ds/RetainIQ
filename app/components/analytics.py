@@ -1,6 +1,8 @@
 """Dashboard and revenue views. Plot only the authorized metric series."""
 
 from datetime import date, datetime, timezone
+from html import escape
+from itertools import accumulate
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,7 +11,7 @@ from app.components.shell import select_page
 
 from app.services import analytics as stats
 
-CHARTS = ["Line", "Area", "Bar", "Step", "Dots"]
+CHARTS = ["Bar", "Line", "Area"]
 LABELS = {"revenue": "Net sales", "orders": "Orders", "average": "Avg order value",
           "new": "New customers", "units": "Net units"}
 CURRENCY = {"revenue", "average"}
@@ -31,16 +33,20 @@ def span(snapshot):
     return start.strftime("%d %b %Y") if start == end else f"{start:%d %b %Y} – {end:%d %b %Y}"
 
 
-def chart(data, key, style, compare=True):
+def chart(data, key, style, compare=True, *, cumulative=False):
     """Category positions preserve alignment between shorter and longer months."""
     if (not data["admin"] and key != "units") or key not in LABELS:
         raise PermissionError("Metric unavailable.")
+    if cumulative and key == "average":
+        raise ValueError("Averages cannot be summed.")
     fig = go.Figure()
-    for which, color in (("current", "#1767b0"), ("previous", "#a25c14")):
+    for which, color in (("current", "#159F94"), ("previous", "#728AE6")):
         if which == "previous" and not compare:
             break
         snap = data[which]
         values = [pt[key] for pt in snap["series"]]
+        if cumulative:
+            values = list(accumulate(values))
         if key in CURRENCY:
             values = [n/100 if n is not None else None for n in values]
         tooltip = "£%{y:,.2f}" if key in CURRENCY else "%{y:,d}"
@@ -49,15 +55,56 @@ def chart(data, key, style, compare=True):
         if style == "Bar":
             fig.add_bar(**args)
         else:
-            fig.add_scatter(**args, mode="markers" if style == "Dots" else "lines+markers",
+            fig.add_scatter(**args, mode="lines+markers",
                             fill="tozeroy" if style == "Area" else None,
-                            line=dict(color=color, width=2.5, shape="hv" if style == "Step" else "linear",
+                            line=dict(color=color, width=2.5, shape="linear",
                                       dash="dot" if which == "previous" else "solid"))
     fig.update_layout(height=330, margin=dict(l=0, r=8, t=12, b=0), hovermode="x unified",
                       legend=dict(orientation="h", y=-0.18), barmode="group",
                       xaxis=dict(type="category", showgrid=False),
                       yaxis=dict(tickprefix="£" if key in CURRENCY else "", rangemode="tozero",
-                                 gridcolor="#e7edf4", separatethousands=True))
+                                 gridcolor="rgba(130,150,175,.23)", separatethousands=True))
+    return fig
+
+
+def best_sellers(rows: list[dict]) -> go.Figure:
+    """Identify products by code even when names overlap or are unavailable."""
+    codes = [escape(str(row["code"])) for row in rows]
+    units = [row["units"] for row in rows]
+    fig = go.Figure(go.Bar(
+        x=units, y=list(range(len(rows))), orientation="h", text=units,
+        textposition="outside", cliponaxis=False,
+        hovertext=[escape(row.get("name") or str(row["code"])) for row in rows],
+        hovertemplate="%{hovertext}<br>%{x:,d} net units<extra></extra>",
+        marker_color=["#159F94"] + ["#728AE6"] * (len(rows) - 1)))
+    fig.update_layout(
+        height=105 + 41 * len(rows), margin=dict(l=0, r=50, t=8, b=0),
+        xaxis=dict(title="Net units", rangemode="tozero", separatethousands=True),
+        yaxis=dict(autorange="reversed", tickvals=list(range(len(rows))),
+                   ticktext=[s if len(s) <= 15 else s[:14] + "…" for s in codes],
+                   automargin=True, showgrid=False))
+    return fig
+
+
+def change_bars(data: dict, key: str) -> go.Figure:
+    """Compare matching elapsed buckets without inventing missing dates."""
+    if key not in LABELS or (not data["admin"] and key != "units"):
+        raise PermissionError("Metric unavailable.")
+    current, previous = data["current"], data["previous"]
+    changes = []
+    for left, right in zip(current["series"], previous["series"]):
+        a, b = left[key], right[key]
+        changes.append(None if a is None or b is None else
+                       (a - b) / (100 if key in CURRENCY else 1))
+    fig = go.Figure(go.Bar(
+        x=current["labels"][:len(changes)], y=changes,
+        marker_color=["#DD7948" if n is not None and n < 0 else "#159F94" for n in changes],
+        hovertemplate=LABELS[key] + " change · " +
+        ("£%{y:+,.2f}" if key in CURRENCY else "%{y:+,d}") + "<extra></extra>"))
+    fig.update_layout(height=260, margin=dict(l=0, r=6, t=8, b=0),
+                      xaxis=dict(type="category", showgrid=False),
+                      yaxis=dict(tickprefix="£" if key in CURRENCY else "",
+                                 zeroline=True, zerolinewidth=2, zerolinecolor="#8297AC"))
     return fig
 
 
@@ -92,7 +139,7 @@ def render(engine, token, page):
     categories = stats.categories(engine, token, source)
     category = c.selectbox("Category", categories, index=None, placeholder="All categories",
                            disabled=not categories, key=f"category_{page}_{source}")
-    a, b = st.columns([3, 1])
+    a, b = st.columns([3, 1], vertical_alignment="bottom")
     period = a.radio("Period", stats.PERIODS, index=2, horizontal=True)
     compare = b.toggle("Compare periods", value=True)
     if source == "retail_ii":
@@ -125,11 +172,19 @@ def render(engine, token, page):
         a, b = st.columns(2)
         choices = ["revenue"] if revenue else keys
         key = a.selectbox("Sales activity", choices, format_func=LABELS.get, disabled=len(choices)==1)
-        style = b.radio("Chart", CHARTS, horizontal=True)
-        st.plotly_chart(chart(data, key, style, compare), width="stretch",
-                        config={"displaylogo": False, "displayModeBar": False})
-        if compare:
-            st.caption("Percent change is unavailable when the previous value is zero or undefined.")
+        styles = CHARTS + (["Running total"] if key != "average" and len(current["series"]) > 1 else [])
+        style = b.selectbox("Chart", styles)
+        cumulative = style == "Running total"
+        if cumulative:
+            st.caption("Each point shows the total since the start of its period, including returns.")
+        options = {"displaylogo": False, "displayModeBar": False}
+        st.plotly_chart(chart(data, key, style, compare, cumulative=cumulative),
+                        width="stretch", config=options)
+        if compare and current["has_data"] and previous["has_data"]:
+            st.markdown(f"**{LABELS[key]} · change from previous period**")
+            st.caption("Teal shows an increase. Orange shows a decrease. Each bar compares "
+                       "one matching time slot. Unmatched dates and missing averages are omitted.")
+            st.plotly_chart(change_bars(data, key), width="stretch", config=options)
     if data["admin"]:
         st.caption("Net sales include refunds. Orders count distinct purchase bills. "
                    "New customers made their first purchase in this source during the period.")
@@ -137,7 +192,9 @@ def render(engine, token, page):
     if not revenue:
         if data["leaders"]:
             st.markdown("**Best sellers by net units**")
-            st.dataframe(data["leaders"], hide_index=True, width="stretch")
+            st.plotly_chart(best_sellers(data["leaders"]), width="stretch", config=options)
+            with st.expander("Product details"):
+                st.dataframe(data["leaders"], hide_index=True, width="stretch")
         st.markdown("**Stock health**")
         if data["stock"] is None:
             st.caption("Select Live shop to see current stock. Historical files have no stock counts.")

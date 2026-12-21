@@ -6,7 +6,7 @@ import secrets
 import pytest
 
 from app.demo import generate
-from app.components.analytics import CHARTS, chart
+from app.components.analytics import CHARTS, best_sellers, change_bars, chart
 from app.db.database import engine_for, migrate
 from app.services import analytics as stats
 from app.services import auth, customers, history_csv, inventory, sales
@@ -92,6 +92,26 @@ def test_staff_payload_and_charts(shop):
             assert trace.customdata is None and sum(trace.y) in (5, 0)
             assert "£" not in trace.hovertemplate and "sales" not in trace.hovertemplate
     assert stats.report(db, admin, "live", day, "Month")["current"]["revenue"] == 8000
+
+
+def test_chart_totals_and_role_boundaries():
+    day = date(2024, 5, 10)
+    data = dict(admin=True)
+    for name, amounts in (("current", [800, -200, 100]), ("previous", [500, 100])):
+        data[name] = dict(interval=(day, day), labels=list("ABC")[:len(amounts)],
+                          series=[dict(revenue=n, average=None, units=n // 100) for n in amounts])
+    assert list(chart(data, "revenue", "Running total", cumulative=True).data[0].y) == [8, 6, 7]
+    assert list(change_bars(data, "revenue").data[0].y) == [3, -3]
+    assert list(change_bars(data, "average").data[0].y) == [None, None]
+    with pytest.raises(ValueError):
+        chart(data, "average", "Running total", cumulative=True)
+    data["admin"] = False
+    with pytest.raises(PermissionError):
+        change_bars(data, "revenue")
+    assert list(change_bars(data, "units").data[0].y) == [3, -3]
+    fig = best_sellers([dict(code="01", units=8), dict(code="B", name="Book", units=2)])
+    assert list(fig.data[0].x) == [8, 2]
+    assert list(fig.layout.yaxis.ticktext) == ["01", "B"]
 
 
 def test_refunds_and_first_purchase(shop):

@@ -23,16 +23,19 @@ def check(page, secret):
     page.set_default_timeout(20000)
 
     def theme(name, color):
-        page.get_by_test_id("stMainMenuButton").click()
-        page.get_by_test_id(f"stMainMenuItem-theme-{name}").click()
-        page.keyboard.press("Escape")
+        control = page.get_by_role("group", name="Theme").get_by_role("button", name=name)
+        control.click()
         page.wait_for_function("""color => getComputedStyle(
             document.querySelector('[data-testid="stApp"]')).backgroundColor === color""",
             arg=color)
 
     page.get_by_label("Username", exact=True).wait_for()
-    theme("Light", "rgb(251, 252, 254)")
-    theme("Dark", "rgb(12, 21, 35)")
+    theme("White", "rgb(255, 255, 255)")
+    theme("Black", "rgb(0, 0, 0)")
+    page.reload()
+    page.wait_for_function("document.documentElement.dataset.riq === 'Black'")
+    theme("Default", "rgb(12, 21, 35)")
+    assert not page.get_by_test_id("stAppDeployButton").is_visible()
     page.get_by_label("Username", exact=True).fill("Owner")
     field = page.get_by_label("Password", exact=True)
     field.fill(secret)
@@ -40,6 +43,13 @@ def check(page, secret):
     page.get_by_role("heading", name="Dashboard", exact=True).wait_for()
     sidebar = page.locator('[data-testid="stSidebar"]')
     assert page.get_by_test_id("stApp").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(12, 21, 35)"
+    for selector in ("button p", 'button [data-has-shortcut] [data-testid="stIconMaterial"]'):
+        positions = sidebar.locator(selector).evaluate_all(
+            "els => els.map(e => Math.round(e.getBoundingClientRect().left))")
+        assert len(positions) >= len(PAGES) and len(set(positions)) == 1, positions
+    skip = sidebar.get_by_role("link", name="Skip to page content")
+    skip.focus()
+    assert skip.bounding_box()["width"] > 10
     button = sidebar.get_by_role("button", name="Inventory", exact=True)
     button.focus()
     page.keyboard.press("Tab")
@@ -47,6 +57,9 @@ def check(page, secret):
     page.keyboard.press("Enter")
     page.get_by_role("heading", name="Sales entry", exact=True).wait_for()
     print("Keyboard login, Tab and Enter OK", flush=True)
+    page.set_viewport_size(dict(width=390, height=800))
+    theme("Black", "rgb(0, 0, 0)")
+    theme("Default", "rgb(12, 21, 35)")
     for name in PAGES:
         page.set_viewport_size(dict(width=1366, height=768))
         sidebar.get_by_role("button", name=name, exact=True).click()
@@ -62,7 +75,7 @@ def check(page, secret):
             }"""), (name, width)
         print("LAYOUT", name, flush=True)
     page.set_viewport_size(dict(width=1366, height=768))
-    theme("Light", "rgb(251, 252, 254)")
+    theme("White", "rgb(255, 255, 255)")
     sidebar.get_by_role("button", name="Sign out", exact=True).click()
     page.get_by_label("Username", exact=True).wait_for()
 

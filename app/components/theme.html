@@ -1,0 +1,79 @@
+<style>
+[data-testid="stAppDeployButton"], html[data-riq] [data-testid="stThemeSwitcher"] {
+    display:none !important;
+}
+#riq-theme {
+    display:flex; gap:2px; padding:3px; margin-right:4px;
+    border:1px solid #788ea766; border-radius:12px;
+}
+#riq-theme button {
+    display:flex; align-items:center; gap:6px; font:600 .8rem sans-serif;
+    border:none; color:inherit; background:transparent;
+    cursor:pointer; padding:8px 10px; border-radius:9px;
+}
+#riq-theme button::before {
+    content:""; background:var(--swatch); width:11px; height:11px;
+    border:1px solid #8795a9; border-radius:50%;
+}
+#riq-theme button:hover {background:#7A98AD33}
+#riq-theme button[aria-pressed="true"] {background:#10736B; color:white}
+html[data-riq="Black"] :is([data-testid="stApp"], [data-testid="stHeader"],
+    [data-testid="stMain"], [data-testid="stSidebar"]) {background:#000 !important}
+html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
+    [data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="base-input"]) {
+    background:#141414 !important;
+}
+@media(max-width:560px) {
+    #riq-theme button {font-size:12px; padding:9px 6px}
+    #riq-theme button::before {display:none}
+}
+</style>
+<script>
+(() => {
+    // Streamlit 1.68 renders the toolbar separately from the rerunning page.
+    const menu = document.querySelector('[data-testid="stMainMenu"]');
+    if (!menu || document.getElementById("riq-theme")) return;
+    const choices = {Default:"#0C1523", White:"#fff", Black:"#000"};
+    const group = document.createElement("div");
+    group.id = "riq-theme";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Theme");
+    const key = "retainiq.appearance";
+    function choose(name) {
+        const base = name === "White" ? "Light" : "Dark";
+        // Use the native palette so canvas grids and charts also change.
+        const trigger = menu.querySelector('[data-testid="stMainMenuButton"]');
+        if (trigger.getAttribute("aria-expanded") !== "true") trigger.click();
+        let tries = 0;
+        function apply() {
+            const option = document.querySelector('[data-testid="stMainMenuItem-theme-' + base + '"]');
+            if (!option && ++tries < 30) return requestAnimationFrame(apply);
+            if (option) option.click();
+            if (trigger.getAttribute("aria-expanded") === "true") trigger.click();
+            if (!option) {
+                group.remove();
+                delete document.documentElement.dataset.riq;
+                return;
+            }
+            document.documentElement.dataset.riq = name;
+            for (const button of group.children) {
+                button.setAttribute("aria-pressed", String(button.textContent === name));
+            }
+            try { localStorage.setItem(key, name); } catch {}
+        }
+        requestAnimationFrame(apply);
+    }
+    for (const [name, color] of Object.entries(choices)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.style.setProperty("--swatch", color);
+        button.textContent = name;
+        button.onclick = () => choose(name);
+        group.append(button);
+    }
+    menu.before(group);
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    choose(Object.hasOwn(choices, saved) ? saved : "Default");
+})();
+</script>

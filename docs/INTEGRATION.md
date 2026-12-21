@@ -18,7 +18,7 @@ Windows build 26200, Intel Core i7-1355U, Python 3.11.9, Streamlit 1.68.0. Run t
 | Users and settings | 0.147 | 0.036 | Accounts, preferences, activity and backups organized into tabs. |
 | Help Center | 0.177 | 0.020 | Guide, questions, About and Contact use tabs for narrow layouts. |
 
-The local HTML defines the page order and role differences. The UX image informs sidebar hierarchy, summary cards and narrow layouts. The application retains its blue theme. The prototype's role switch, hardcoded results and unrelated shop integrations are excluded. Real authorization controls the sidebar and service queries.
+The local HTML defines the page order and role differences. The UX image informs sidebar hierarchy, summary cards and narrow layouts. The toolbar offers Default (navy), White and Black. The local theme script uses Streamlit 1.68 toolbar controls to synchronize the native plot and grid palettes. Rerun the browser checks after Streamlit upgrades. The prototype's role switch, hardcoded results and unrelated shop integrations are excluded. Real authorization controls the sidebar and service queries.
 
 All small-shop warm medians met the proposed three-second target. In an additional read-only check on 4,932 workbook products, the inventory history and estimation calculation took 3.456 seconds initially and a median 1.449 seconds over five more runs. Category grouping took 0.046 and 0.006 seconds respectively. These two checks measure computation only. A bounded cache holds category classifications for up to 8,192 description strings. Session authorization, money, customer data and stock results are queried afresh.
 

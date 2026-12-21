@@ -1,5 +1,7 @@
 """Role-aware navigation and responsive layout."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from app.services.auth import Account
@@ -26,6 +28,7 @@ def select_page(name: str) -> None:
 
 def appearance() -> None:
     """Keep native theme handling for charts, dialogs, controls and grids."""
+    st.html(Path(__file__).with_name("theme.html"), unsafe_allow_javascript=True)
     st.html("""
     <style>
     .stMainBlockContainer {padding-top:3.75rem;max-width:1250px}
@@ -44,9 +47,22 @@ def appearance() -> None:
     [data-testid="stMetric"] {border-top:3px solid #15998E; padding:1rem}
     [data-testid="stColumn"]:nth-child(even) [data-testid="stMetric"] {border-top-color:#538BD8}
     [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;letter-spacing:-.025em}
-    [data-testid="stSidebar"] a {color:#83E8D8}
-    [data-testid="stSidebar"] hr {margin:.65rem 0;border-color:#385068}
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#C0D3E6}
+    [data-testid="stSidebar"] a[href="#main-content"]:not(:focus) {
+        position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;
+    }
+    .riq-brand {display:flex; gap:12px; align-items:center; font-size:1.85rem;
+        font-weight:800; letter-spacing:-.04em}
+    .riq-brand svg {width:44px; height:44px; flex:none}
+    [data-testid="stSidebar"] button[kind] > div,
+    [data-testid="stSidebar"] button[kind] [data-has-shortcut] {
+        display:flex !important; justify-content:flex-start !important;
+        width:100%; align-items:center; gap:.75rem; text-align:left;
+    }
+    [data-testid="stSidebar"] button[kind] [data-testid="stIconMaterial"] {
+        display:inline-flex; width:22px; justify-content:center; font-size:20px;
+    }
+    [data-testid="stSidebar"] hr {margin:.65rem 0;border-color:#8297AC55}
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:inherit;opacity:.88}
     [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
     [data-testid="stMetricValue"] > div {white-space:normal}
     :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
@@ -64,12 +80,12 @@ def appearance() -> None:
     [data-testid="stSidebar"] .stVerticalBlock {gap:4px}
     [data-testid="stSidebar"] button[kind] {
         justify-content:flex-start; border:0; border-radius:8px;
-        min-height:34px; background:transparent; color:#E0ECF8;
+        min-height:40px; padding:6px 16px; background:transparent; color:inherit;
     }
     [data-testid="stSidebar"] button[kind] p {font-size:14px}
-    [data-testid="stSidebar"] button[kind]:hover {background:#26455E}
+    [data-testid="stSidebar"] button[kind]:hover {background:#209E9226}
     [data-testid="stSidebar"] button[kind="primary"] {
-        background:#18484F; color:#ACFFF0; font-weight:600; box-shadow:inset 4px 0 #54DEC5;
+        background:#148F812B; color:inherit; font-weight:600; box-shadow:inset 4px 0 #12AA96;
     }
     </style>
     """)
@@ -80,9 +96,16 @@ def navigation(user: Account, status: str) -> str:
     current = st.session_state.setdefault("page", "Dashboard")
     with st.sidebar:
         st.markdown("[Skip to page content](#main-content)")
-        st.markdown("### :material/trending_up: RetainIQ")
+        st.html("""
+        <div class="riq-brand">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <rect width="48" height="48" rx="14" fill="#09786F"/>
+            <path d="M10 32L20 21L26 26L38 13M28 13H38V23"
+                  stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/>
+            <circle cx="12" cy="33" r="4.5" fill="#7BFFE3"/>
+          </svg>RetainIQ
+        </div>""")
         st.caption("Retention and revenue intelligence")
-        st.markdown(":small[:material/contrast: Light / Dark · top-right ⋮ menu]")
         st.divider()
         for name, (icon, _, _) in PAGES.items():
             if name not in user.pages:

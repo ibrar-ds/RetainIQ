@@ -14,7 +14,7 @@ py -3.11 -m venv .venv
 
 Open http://127.0.0.1:8501 or the local port shown in the terminal. Stop with Ctrl+C. The retail dashboard works offline after installation. Email delivery needs a connection. Use the project root so Streamlit loads .streamlit/config.toml.
 
-Create the first Admin on a trusted machine and sign in. In the top-right **⋮** menu choose **Light**, **Dark** or **System**. Restart Streamlit after changing the theme configuration file.
+Create the first Admin on a trusted machine and sign in. Choose **Default** (navy), **White** or **Black** from the top-right toolbar. The browser remembers this choice when local storage is available. Restart Streamlit after changing the theme configuration file.
 
 ## Try a synthetic sale history
 
@@ -121,7 +121,7 @@ Select Workbook, Live shop or CSV history. Workbook opens on 9 December 2011 wit
 - Signed unit counts and net sales include refunds. Orders count distinct invoices containing a positive line. Average order value divides net sales by orders and rounds to pence. A new customer counts on the first positive invoice within that source, excluding anonymous buyers. Anonymous and blocked transactions remain in aggregate figures without customer identities.
 - Category filters include only matching lines. A mixed invoice counts once per matching selection. New customers still use their first invoice across all categories. Workbook category labels are approximate keyword matches against representative product descriptions. Unmatched descriptions are Unclassified. Live categories come from Inventory. CSV has no category field.
 - Receipts sum payments by payment date. Open balances cover all live bills through the selected end date less payments through that date. These figures require Live shop with all categories because payments belong to invoices. Stock alerts show current active live inventory independent of historical dates.
-- Staff receive quantities, best sellers by units and current live stock alerts. Financial comparisons and the Revenue page require Admin. Choose Line, Area, Bar, Step or Dots for the chart. Future forecasts and churn scoring are separate modules.
+- Staff receive quantities, best sellers by units and current live stock alerts. Financial comparisons and the Revenue page require Admin. Bar compares periods side by side. Line and Area show trends. Running total shows cumulative values for additive metrics across multiple time slots. With Compare periods enabled and activity in both periods, the change chart shows differences between matching slots. The dashboard ranks up to five best sellers by net units. Future forecasts and churn scoring are separate modules.
 
 ## Churn features
 

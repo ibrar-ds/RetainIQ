@@ -12,7 +12,7 @@ showWidgetBorder = true
 
 [theme.light]
 primaryColor = "#096A66"
-backgroundColor = "#FBFCFE"
+backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#EDF3F7"
 textColor = "#152B42"
 borderColor = "#CBD8E3"
@@ -25,10 +25,10 @@ textColor = "#E7F0FA"
 borderColor = "#364C64"
 
 [theme.light.sidebar]
-backgroundColor = "#10253C"
-secondaryBackgroundColor = "#213E56"
-textColor = "#EBF5FF"
-primaryColor = "#54DEC5"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EDF3F7"
+textColor = "#152B42"
+primaryColor = "#096A66"
 
 [theme.dark.sidebar]
 backgroundColor = "#09111E"

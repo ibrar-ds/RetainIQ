@@ -372,4 +372,14 @@ Viva — Why fetch before publishing? Fetch updates remote tracking references s
 Pending separate approval for publishing this review.
 Suggested commit — docs: record GitHub access, history and CI verification
 
+## User-requested appearance and analytics revision
+
+Updated .streamlit/config.toml, app/main.py, app/components/shell.py and app/components/theme.html. The toolbar replaces Deploy with Default (navy), White and Black. The browser remembers the selection locally. Navigation labels and icons align to the left, the skip link appears on focus and the larger brand includes an inline vector mark. Updated app/components/analytics.py with grouped bars, running totals, period differences and horizontal product rankings. Updated README.md, docs/GUIDE.md, docs/INTEGRATION.md and this tracker.
+
+- Project Python ran -m pip check and -m pytest -q --tb=short. All 70 passed with 12 Prophet warnings. tests/test_analytics_dashboard.py covers refunds, unequal periods, unavailable averages and Staff restrictions. A separate in-memory AppTest script with disposable April and May CSV sales rendered three plots for each of the four chart selections.
+- Ran .\.venv\Scripts\python.exe tests/browser_smoke.py with .venv/browser-tools on PYTHONPATH. The first alignment assertion also counted the separate sidebar collapse control. Scoped it to navigation icons and verified the twelve labels and icons, keyboard focus, all three palettes, remembered selection, hidden Deploy and eleven pages at desktop and narrow widths in Chrome 159.
+- Manual check after a Streamlit restart: choose Workbook and Month, toggle Compare periods and inspect the change bars. The toolbar depends on the pinned Streamlit frontend. Recheck after upgrades. No remote changes.
+
+Viva — Why exclude running totals for average order value? A cumulative average requires total sales divided by total orders. Adding daily averages produces a misleading value.
+
 Next file is Codex-Prompts/21-Review-Commit-Push.txt.

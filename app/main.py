@@ -75,7 +75,6 @@ def main() -> None:
             if st.session_state.pop("account_changed", False):
                 st.info("Account updated. Sign in again.")
             account_form(engine)
-            st.caption(":material/contrast: Choose Light, Dark or System in the top-right ⋮ menu.")
         return
     if st.session_state.get("logout"):
         auth.logout(engine, token)
