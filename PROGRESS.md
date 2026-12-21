@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/22-Fresh-Clone-and-Handover.txt. Wait for user permission.
+Numbered roadmap completed through Step 22. Publication of the handover changes awaits separate approval.
 
 ## GitHub connection before Step 03
 
@@ -413,5 +413,17 @@ Only PROGRESS.md changed in this review. gh api user and gh repo view verified i
 - gh run list and gh run view 50901615948 --log confirmed 71 passed and 12 warnings on daefdfd. Manual check — compare the main commit with the Actions run head.
 
 Suggested commit — docs: record repository and test verification for handover
-Pending approval to publish this review separately. No new push in this step.
-Next file is Codex-Prompts/22-Fresh-Clone-and-Handover.txt. Wait for user permission.
+The user approved publication of the review before the fresh clone.
+
+## Step 22 — Fresh clone and handover
+
+- git fetch origin and git push -u origin main published the approved review. git ls-remote origin refs/heads/main matched git rev-parse HEAD in the original checkout and the new clone at b39215faa7174f8042515d57906ab1b8c6c60cb8.
+- From the workspace parent, git clone --branch main --single-branch https://github.com/ibrar-ds/RetainIQ.git verify22 produced a clean checkout with no private files. In verify22, py -3.11 -m venv .venv created an isolated Python 3.11.9 environment. Used .venv/Scripts/python.exe for -m pip install -q --disable-pip-version-check -r requirements-dev.txt, -m pip check, -m app.demo and -m pytest -q --tb=short. All passed. 71 tests took 268.47 seconds with 12 upstream Prophet warnings.
+- Launched python -m streamlit run app/main.py on a free loopback port. Chrome used external Playwright tooling. Verified login, missing models including refresh, CSV upload, partial bill lookup and sign-out. The first browser check matched a hidden grid cell. Retried with visible text. SQLite confirmed totals and zero prediction rows. Streamlit AppTest confirmed the demo totals. After Windows released the test database handles, removed only the two verified synthetic databases. The clone retains its environment and demo CSV for first Admin setup.
+- git check-ignore verified local exclusions. Tested workbook path precedence using temporary placeholders. No private workbook, training or live email. Same laptop only.
+- gh run watch and gh run view --log confirmed Actions run 50904603952 passed 71 tests with 12 warnings. To address the Node 20 warning, verified Node 24 action manifests and inputs via gh api and pinned checkout and setup-python in .github/workflows/tests.yml. Checked that only the two action references changed. Remote execution of this update awaits approval.
+- Added docs/HANDOVER.md with commands, limitations and a timed demonstration. Updated README.md and this tracker. No application changes.
+
+Manual check — follow the CSV exercise in the isolated clone. Viva — What does the clone test demonstrate? Committed code and declared dependencies support a synthetic shop without the developer's local data.
+Suggested commits — ci: pin Node 24 actions for Windows verification and docs: record verified setup and five-minute handover
+End of numbered roadmap. No further publication without approval.

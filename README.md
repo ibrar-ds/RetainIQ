@@ -28,7 +28,7 @@ Use a separate demo checkout with a new database. No workbook, trained model or 
 2. Open **Dashboard**, select **CSV history**, set **App date** to 10 May 2024 and choose **Today**. Expect £23.00 net sales, two orders and two new customers.
 3. In **Customers and bills** choose the same source and find DEMO-1 under **All bills**. Two pens and one book total £15.00. The £5 payment applies once. Uploading the sample again adds no invoices.
 
-See the [operator guide, architecture and ERD](docs/GUIDE.md) and [evaluation and viva practice](docs/EVALUATION.md).
+See the [fresh clone and five-minute demo](docs/HANDOVER.md), [operator guide, architecture and ERD](docs/GUIDE.md) and [evaluation and viva practice](docs/EVALUATION.md).
 
 ## Local configuration
 
