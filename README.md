@@ -133,3 +133,7 @@ See [forecast training, backtests and refresh instructions](docs/FORECAST.md). R
 ## Step 15 inventory insights
 
 Open Inventory insights for stock cover, reorder suggestions, fast movers and inactive stock. The Workbook simulation is optional. See [units, assumptions and limitations](docs/INVENTORY_INSIGHTS.md).
+
+## Step 16 reports
+
+Admin can preview and download six reports in Excel or CSV. See [report filters and file handling](docs/REPORTS.md).

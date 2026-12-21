@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 from sqlalchemy.engine import Engine
 
-from app.components import analytics, churn, customers, forecast, insights, inventory, sales
+from app.components import analytics, churn, customers, forecast, insights, inventory, reports, sales
 from app.components.shell import navigation, preview
 from app.config import workbook_path
 from app.db import database
@@ -92,6 +92,8 @@ def main() -> None:
         st.session_state.pop("sale_request", None)
     if page in ("Dashboard", "Revenue"):
         analytics.render(engine, token, page)
+    elif page == "Reports":
+        reports.render(engine, token)
     elif page == "Inventory insights":
         insights.render(engine, token)
     elif page == "Forecast":

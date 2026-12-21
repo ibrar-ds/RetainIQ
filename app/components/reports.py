@@ -1,0 +1,62 @@
+"""Filtered previews with deferred, independently authorized downloads."""
+
+from datetime import date, timedelta
+from functools import partial
+
+import streamlit as st
+
+from app.services import reports
+from app.services.analytics import DEMO_DATE, SOURCES
+
+
+def render(engine, token):
+    left, right = st.columns(2)
+    kind = left.selectbox("Report", list(reports.HEADERS))
+    bills = kind in ("Customer ledger", "Unpaid bills")
+    sources = list(SOURCES) if bills or kind == "Sales" else ["retail_ii", "live"]
+    source = right.selectbox("Source", sources, format_func=SOURCES.get, key=f"reports_{kind}")
+    start = end = None
+    if kind != "Inventory":
+        field = "target date" if kind == "Forecast" else "cutoff" if kind == "Churn" else "bill date"
+        if st.toggle(f"Filter by {field}", key=f"dates_{kind}_{source}"):
+            day = DEMO_DATE if source == "retail_ii" else date.today()
+            first = day.replace(day=1)
+            if kind == "Forecast":
+                first, day = day + timedelta(days=1), day + timedelta(days=30)
+            a, b = st.columns(2)
+            start = a.date_input("From", first, key=f"from_{kind}_{source}")
+            end = b.date_input("Through", day, key=f"to_{kind}_{source}")
+    code = ""
+    if kind != "Sales":
+        label = "Product" if kind in ("Inventory", "Forecast") else "Customer"
+        code = st.text_input(label + " code (optional, exact match)", max_chars=120,
+                             key=f"code_{kind}_{source}").strip()
+    filters = reports.Filters(kind, source, start, end, code)
+    if bills and source == "retail_ii":
+        st.caption("Workbook payments are unknown. No unpaid balances can be established.")
+    elif kind == "Inventory":
+        st.caption("Current recorded stock only. Missing stock and costs stay blank.")
+    elif kind in ("Forecast", "Churn"):
+        st.caption("Latest saved estimates. Refresh stale predictions before using them.")
+    elif kind == "Sales":
+        st.caption("Daily totals include returns and anonymous sales. No customer details are shown.")
+    try:
+        rows = reports.preview(engine, token, filters)
+    except ValueError as exc:
+        st.error(str(exc))
+        return
+    if not rows:
+        st.info("No matching records. Check the source and filters.")
+        return
+    st.caption("Preview of the first 20 rows. Downloads include all matching records."
+               if len(rows) > 20 else f"Matching rows · {len(rows)}")
+    st.dataframe([dict(zip(reports.HEADERS[kind], r)) for r in rows[:20]],
+                 hide_index=True, width="stretch")
+    st.caption("Use Excel to retain leading zeros. Import CSV identifiers as text. "
+               "Keep downloaded files private.")
+    for col, fmt in zip(st.columns(2), reports.FORMATS):
+        name = kind.lower().replace(" ", "_")
+        col.download_button("Download Excel" if fmt == "xlsx" else "Download CSV",
+                            data=partial(reports.download, engine, token, filters, fmt),
+                            file_name=f"retainiq_{source}_{name}.{fmt}", mime=reports.FORMATS[fmt],
+                            on_click="ignore", width="stretch")

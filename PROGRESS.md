@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/16-Reports.txt.
+Next file is Codex-Prompts/17-Settings-Backup-Help.txt.
 
 ## GitHub connection before Step 03
 
@@ -29,7 +29,7 @@ Next file is Codex-Prompts/16-Reports.txt.
 | 13 | SHAP and Churn Page | Done | Passed |
 | 14 | Forecast | Done | Passed |
 | 15 | Inventory Insights | Done | Passed |
-| 16 | Reports | Pending | Pending |
+| 16 | Reports | Done | Passed |
 | 17 | Settings Backup Help | Pending | Pending |
 | 18 | Integration and UI | Pending | Pending |
 | 19 | Documentation and Viva | Pending | Pending |
@@ -262,3 +262,23 @@ Viva question — Why is the order zero at the reorder point? This rule fills on
 Next file is Codex-Prompts/16-Reports.txt. No outstanding verification blockers.
 
 Suggested commit — feat(inventory): add stock cover, replenishment and role-based inventory insights
+
+## Step 16 — Reports
+
+Step 15 commit fb3249b was pushed and verified on origin/main. Step 16 is local pending approval.
+
+Added app/components/reports.py, app/services/reports.py, tests/test_reports.py and docs/REPORTS.md. Updated app/main.py, tests/test_foundation.py, requirements.txt, README.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Checks using .\.venv\Scripts\python.exe
+
+- -m pytest tests/test_reports.py tests/test_foundation.py -q --tb=short initially exposed a CSV test parsing fractional demand as integer. Updated the fixture to 4.25 units and checked as Decimal. Added signed workbook refunds and CSV source checks. Rerun passed 19 checks.
+- -m pip check found no dependency conflicts. -m pytest -q --tb=short passed 61 tests in 40.95 seconds with 12 existing Prophet pandas warnings.
+- Reopened synthetic Excel and CSV outputs. Verified date boundaries, amounts, leading zeros, Unicode, neutralized text, blocked identities, Staff denial and revoked access. git check-ignore confirmed CSV and XLSX files are excluded.
+
+Manual check — Reports > Customer ledger > Workbook > 14030. Compare bill numbers and totals with the ledger. No real exports were retained.
+
+Viva question — Why check authorization again on download? The preview may still be visible after the user's access changes.
+
+Next file is Codex-Prompts/17-Settings-Backup-Help.txt. No pending verification blockers.
+
+Suggested commit — feat(reports): add filtered Admin CSV and Excel downloads

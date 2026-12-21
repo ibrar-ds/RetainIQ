@@ -63,3 +63,7 @@ app/ml/forecasting.py and app/ml/train_forecast.py implement rolling evaluation 
 ## FR-16 delivered
 
 app/services/insights.py and app/components/insights.py provide role-specific planning. tests/test_insights.py checks exact thresholds, ABC boundaries, fresh and stale forecasts, missing inputs, simulation and Staff data isolation. tests/test_foundation.py verifies Admin navigation. See docs/INVENTORY_INSIGHTS.md for definitions.
+
+## FR-17 delivered
+
+app/components/reports.py and app/services/reports.py provide Admin previews and deferred downloads. tests/test_reports.py reopens the six exports in both formats and checks identifiers, amounts, text safety, role restrictions and expired access after logout. tests/test_foundation.py verifies navigation and download controls.
