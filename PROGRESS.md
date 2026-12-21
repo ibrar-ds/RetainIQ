@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/12-Train-Churn.txt.
+Next file is Codex-Prompts/13-SHAP-and-Churn-Page.txt.
 
 ## GitHub connection before Step 03
 
@@ -25,7 +25,7 @@ Next file is Codex-Prompts/12-Train-Churn.txt.
 | 09 | Customer Ledger | Done | Passed |
 | 10 | Dashboard and Revenue | Done | Passed |
 | 11 | Churn Features | Done | Passed |
-| 12 | Train Churn | Pending | Pending |
+| 12 | Train Churn | Done | Passed |
 | 13 | SHAP and Churn Page | Pending | Pending |
 | 14 | Forecast | Pending | Pending |
 | 15 | Inventory Insights | Pending | Pending |
@@ -180,3 +180,23 @@ Viva question — Why wait for the training label window to close before validat
 Next file is Codex-Prompts/12-Train-Churn.txt. Training, model selection and final evaluation remain pending. No final test cohort was generated.
 
 Suggested commit — feat(ml): build churn features and chronological validation cohorts
+
+## Step 12 — Train churn
+
+Step 11 commit 2545cf3 was pushed and verified on origin/main. Step 12 is local pending approval.
+
+Added app/ml/train_churn.py, notebooks/03_train_churn.ipynb, tests/test_train_churn.py and docs/CHURN_TRAINING.md. Updated requirements-ml.txt, requirements-dev.txt, README.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Commands run with .\.venv\Scripts\python.exe from the project root
+
+- -m pip install --only-binary=:all: scikit-learn==1.8.0 xgboost==3.2.0 joblib==1.5.3 succeeded. A redundant download retry was stopped once the installer resumed.
+- -m pytest tests/test_train_churn.py -q --tb=short passed both synthetic checks before full training.
+- -m app.ml.train_churn --horizon 90 selected logistic regression by highest mean validation average precision (0.8053). Test PR-AUC 0.8152, recall 0.8372, precision 0.7281 on 5,281 historical buyers. Reload parity passed. See docs/CHURN_TRAINING.md for all metrics and limitations.
+- Ran Notebook 03 code cells via Python stdin from JSON. Verify run 20261221T143737159894Z shows logistic and 5,281 test buyers. git check-ignore confirmed both generated files are private.
+- -m pip check passed. -m pytest -q --tb=short passed all 40 tests in 126.76 seconds.
+
+Viva question — Why evaluate only the selected model on the held-out date? Choosing a model using those results would bias the estimate of future performance.
+
+No training blockers. Live performance is unknown. Next file is Codex-Prompts/13-SHAP-and-Churn-Page.txt.
+
+Suggested commit — feat(ml): train and evaluate churn classifiers on chronological folds

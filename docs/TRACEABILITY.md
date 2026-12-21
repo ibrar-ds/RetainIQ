@@ -47,3 +47,7 @@ Section 2.2.3 has no separate list in extracted PDF text. Use sections 1.3, 1.5,
 ## FR-11 feature preparation
 
 Step 11 uses app/ml/features.py and app/ml/build_features.py. The tests in tests/test_churn_features.py cover label boundaries, returns, anonymous sales, incomplete observation, future independence and chronological separation. Notebook 02 checks development counts. Model scoring and risk bands remain pending.
+
+## FR-11 offline model selection
+
+app/ml/train_churn.py compares three classifiers on four chronological folds. tests/test_train_churn.py checks synthetic end-to-end training, reload parity, feature schema, single-class handling and split integrity. See docs/CHURN_TRAINING.md and Notebook 03 for measured results. Live scoring and explanations remain pending.

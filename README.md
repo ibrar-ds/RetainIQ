@@ -117,3 +117,7 @@ With the Step 04 partitions available, run from the project root in PowerShell.
 ~~~
 
 Run [Notebook 02](notebooks/02_churn_features.ipynb) with the same environment and horizon. Check for four validation folds and the reserved 2011-09-09 cutoff on the original data. Keep data/processed/churn and notebook outputs private. See [feature definitions and counts](docs/CHURN_FEATURES.md).
+
+## Step 12 churn training
+
+See [training commands and historical results](docs/CHURN_TRAINING.md). Open [Notebook 03](notebooks/03_train_churn.ipynb) to inspect the local evaluation report without refitting the model.
