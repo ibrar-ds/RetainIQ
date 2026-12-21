@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/20-GitHub-Repository.txt.
+Next file is Codex-Prompts/21-Review-Commit-Push.txt.
 
 ## GitHub connection before Step 03
 
@@ -355,3 +355,21 @@ Manual check — try the README demo in a separate shop. Viva — Why does the d
 Suggested commit — docs: document retail workflows and verify setup with a synthetic demo
 
 Next file is Codex-Prompts/20-GitHub-Repository.txt.
+
+## Step 20 — GitHub repository review
+
+Only PROGRESS.md changed. The approved UI and documentation commits 0515b51 and 881129c were already on the existing private ibrar-ds/RetainIQ repository. No duplicate push or configuration changes were necessary.
+
+- git status -sb, git branch -vv, git remote -v and git config --local confirmed a clean main tracking origin/main, both URLs at https://github.com/ibrar-ds/RetainIQ.git and the ibrar-ds GitHub no-reply identity.
+- gh auth status -h github.com with output suppressed, gh api user and gh repo view verified ibrar-ds has Admin access and main is the default branch.
+- git ls-remote --symref origin HEAD refs/heads/main, git fetch origin, git log origin/main -4 --oneline and git rev-list --left-right --count HEAD...origin/main confirmed 881129c on both sides with zero divergence before this record.
+- git fsck --full --no-dangling and git diff --check origin/main HEAD were clean. Reviewed historical paths with git log --all --format= --name-only. No matching private file paths were found. git check-ignore covered the environment, secrets, CSV, SQLite and model examples.
+- gh run watch and gh run view --log confirmed successful run 50884194597 for 881129c. pip check passed and pytest reported 69 passed, 12 warnings in 77.74 seconds.
+
+Manual check — open Actions and verify the successful Synthetic tests run for 881129c.
+Viva — Why fetch before publishing? Fetch updates remote tracking references so we can compare histories without changing our working files.
+
+Pending separate approval for publishing this review.
+Suggested commit — docs: record GitHub access, history and CI verification
+
+Next file is Codex-Prompts/21-Review-Commit-Push.txt.
