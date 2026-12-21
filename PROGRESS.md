@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/14-Forecast.txt.
+Next file is Codex-Prompts/15-Inventory-Insights.txt.
 
 ## GitHub connection before Step 03
 
@@ -27,7 +27,7 @@ Next file is Codex-Prompts/14-Forecast.txt.
 | 11 | Churn Features | Done | Passed |
 | 12 | Train Churn | Done | Passed |
 | 13 | SHAP and Churn Page | Done | Passed |
-| 14 | Forecast | Pending | Pending |
+| 14 | Forecast | Done | Passed |
 | 15 | Inventory Insights | Pending | Pending |
 | 16 | Reports | Pending | Pending |
 | 17 | Settings Backup Help | Pending | Pending |
@@ -220,3 +220,25 @@ Viva question — Why do SHAP contributions sum to log odds? Logistic regression
 Next file is Codex-Prompts/14-Forecast.txt. No blocking checks remain.
 
 Suggested commit — feat(churn): add admin risk review with versioned scores and linear SHAP
+
+## Step 14 — Forecast
+
+Step 13 commit 76dac9a was pushed and verified on origin/main. Step 14 is local pending approval.
+
+Added app/ml/forecasting.py, app/ml/train_forecast.py, app/services/forecast.py, app/components/forecast.py, notebooks/04_forecast.ipynb, tests/test_forecast.py and docs/FORECAST.md. Updated requirements-ml.txt, app/main.py, tests/test_foundation.py, docs/TRACEABILITY.md, README.md and PROGRESS.md.
+
+Commands run with .\.venv\Scripts\python.exe
+
+- -m pip install --only-binary=:all: prophet==1.3.0 installed Prophet and cmdstanpy 2.0.0. -m pip check passed.
+- -m pytest tests/test_forecast.py -q --tb=short passed three tests.
+- -m app.ml.train_forecast --source retail_ii produced private run 20261221T160350453008Z. XGBoost led by MAE on net sales (£12,815.94) and units (6,207.52). Prophet led on top products (151.31 units). See docs/FORECAST.md for all scores and limitations.
+- Executed Notebook 04 code cells via Python stdin. Verified dates and winners. A temporary SQLite AppTest using the actual report confirmed 30 daily rows, five products and quantity-only Staff access. git check-ignore confirmed the report stays private.
+- -m pytest -q --tb=short passed all 47 tests in 150.65 seconds. Twelve upstream Prophet warnings concern future pandas compatibility.
+
+Manual check — Admin > Forecast > Workbook > Refresh Predictions. Verify 10 Dec 2011 through 8 Jan 2012. Publishing to the shop database uses the Admin button. No live invoices existed for live forecasting.
+
+Viva question — Why choose top products again at every origin? Using later sales rankings would leak future demand into validation.
+
+Next file is Codex-Prompts/15-Inventory-Insights.txt.
+
+Suggested commit — feat(forecast): backtest daily demand and publish role-aware 30-day estimates

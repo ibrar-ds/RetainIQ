@@ -55,3 +55,7 @@ app/ml/train_churn.py compares three classifiers on four chronological folds. te
 ## FR-11 through FR-13 delivered
 
 app/services/churn.py, app/ml/churn_score.py and app/components/churn.py implement Admin refresh, persisted estimates, linear SHAP explanations and GBP exposure. tests/test_churn_page.py verifies boundaries, spend windows, SHAP alignment, hidden identities, permissions, refresh failures and reruns. tests/test_foundation.py verifies the empty page. See docs/CHURN_RISK.md for limitations.
+
+## FR-15 delivered
+
+app/ml/forecasting.py and app/ml/train_forecast.py implement rolling evaluation and offline estimates. app/services/forecast.py and app/components/forecast.py provide versioned refresh and role-specific results. tests/test_forecast.py covers calendar gaps, zero handling, cutoff isolation, reproducibility, role restrictions and failed refresh. tests/test_foundation.py verifies the empty state.

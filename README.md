@@ -125,3 +125,7 @@ See [training commands and historical results](docs/CHURN_TRAINING.md). Open [No
 ## Step 13 churn risk
 
 As Admin, open Churn risk, select Workbook and press Refresh scores. See [the review guide](docs/CHURN_RISK.md) for prerequisites, interpretation and stale scores.
+
+## Step 14 forecasts
+
+See [forecast training, backtests and refresh instructions](docs/FORECAST.md). Review the latest report in [Notebook 04](notebooks/04_forecast.ipynb). Admin publishes predictions on Forecast with Refresh Predictions.
