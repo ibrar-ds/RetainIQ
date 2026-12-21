@@ -8,11 +8,27 @@ Run PowerShell from the RetainIQ repository root. Skip environment creation when
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m streamlit run app/main.py
 ```
 
-Open http://127.0.0.1:8501 or the local port shown in the terminal. Stop with Ctrl+C. After installation the preview works offline. Use the project root so Streamlit loads .streamlit/config.toml.
+Open http://127.0.0.1:8501 or the local port shown in the terminal. Stop with Ctrl+C. The retail dashboard works offline after installation. Email delivery needs a connection. Use the project root so Streamlit loads .streamlit/config.toml.
+
+Create the first Admin on a trusted machine and sign in. In the top-right **⋮** menu choose **Light**, **Dark** or **System**. Restart Streamlit after changing the theme configuration file.
+
+## Try a synthetic sale history
+
+Use a separate demo checkout with a new database. No workbook, trained model or email account is needed. Generate the sample in a second PowerShell window from the same root.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.demo
+```
+
+1. In **Sales entry → Historical CSV**, upload `data/demo_sales.csv`. Check two invoices and three lines. Select **Confirm import** once. This saves history in the demo database.
+2. Open **Dashboard**, select **CSV history**, set **App date** to 10 May 2024 and choose **Today**. Expect £23.00 net sales, two orders and two new customers.
+3. In **Customers and bills** choose the same source and find DEMO-1 under **All bills**. Two pens and one book total £15.00. The £5 payment applies once. Uploading the sample again adds no invoices.
+
+See the [operator guide, architecture and ERD](docs/GUIDE.md) and [evaluation and viva practice](docs/EVALUATION.md).
 
 ## Local configuration
 
@@ -26,14 +42,14 @@ No workbook is required. To use a local path, copy .env.example to .env if absen
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Streamlit AppTest checks the dashboard and page transitions offline. Training dependencies will be added separately to requirements-ml.txt when needed. See the [roadmap](docs/ROADMAP.md) and [acceptance plan](docs/TRACEABILITY.md).
+Streamlit AppTest checks the dashboard and page transitions offline. The full install includes Streamlit 1.68.0, SQLAlchemy 2.0.44, Plotly 6.5.0, DuckDB 1.4.4, scikit-learn 1.8.0, XGBoost 3.2.0, Prophet 1.3.0 and pytest 9.2.0. Exact direct pins are in [runtime](requirements.txt), [data](requirements-data.txt), [models](requirements-ml.txt) and [development](requirements-dev.txt). GitHub Actions runs the synthetic suite on Windows with Python 3.11. See the [roadmap](docs/ROADMAP.md) and [acceptance plan](docs/TRACEABILITY.md).
 
 ## Offline workbook analysis
 
-Install requirements-dev.txt as above or just requirements-data.txt for the three standalone commands below. Run from the repository root. The example assumes the original private workbook is in the sibling reference folder.
+Install requirements-dev.txt as above or just requirements-data.txt for the three standalone commands below. Run from the repository root. For this optional example place your local workbook at `data/raw/online_retail_II.xlsx`. Skip the environment override if you already configured a different path in `.env`.
 
 ```powershell
-$env:RETAINIQ_WORKBOOK = (Resolve-Path '..\Final Year Project\Data Set\online_retail_II.xlsx').Path
+$env:RETAINIQ_WORKBOOK = (Resolve-Path '.\data\raw\online_retail_II.xlsx').Path
 .\.venv\Scripts\python.exe -m app.analytics.workbook
 .\.venv\Scripts\python.exe -m app.analytics.audit
 .\.venv\Scripts\python.exe -m app.analytics.charts

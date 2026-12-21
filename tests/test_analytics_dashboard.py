@@ -5,6 +5,7 @@ import secrets
 
 import pytest
 
+from app.demo import generate
 from app.components.analytics import CHARTS, chart
 from app.db.database import engine_for, migrate
 from app.services import analytics as stats
@@ -113,6 +114,25 @@ def test_refunds_and_first_purchase(shop):
     assert now["receipts"] is None and now["open"] is None
     assert data["previous"]["revenue"] == -100 and data["previous"]["average"] is None
     assert stats.report(db, token, "retail_ii", date(2011, 3, 1), "Month")["current"]["new"] == 0
+
+
+def test_demo_upload(shop, tmp_path):
+    db, admin, *_ = shop
+    file = tmp_path / "data/demo_sales.csv"
+    generate(file)
+    generate(file)
+    data = file.read_bytes()
+    preview = history_csv.process(db, admin, data)
+    assert (preview["new"], preview["lines"]) == (2, 3)
+    assert history_csv.process(db, admin, data, commit=True)["new"] == 2
+    assert history_csv.process(db, admin, data, commit=True)["new"] == 0
+    report = stats.report(db, admin, "csv", date(2024, 5, 10), "Today", page="Revenue")
+    totals = report["current"]
+    assert (totals["revenue"], totals["orders"], totals["new"]) == (2300, 2, 2)
+    file.write_bytes(b"existing")
+    with pytest.raises(FileExistsError):
+        generate(file)
+    assert file.read_bytes() == b"existing"
 
 
 def test_periods_and_csv(shop):

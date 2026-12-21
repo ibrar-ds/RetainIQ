@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/19-Documentation-and-Viva.txt.
+Next file is Codex-Prompts/20-GitHub-Repository.txt.
 
 ## GitHub connection before Step 03
 
@@ -338,3 +338,20 @@ Suggested commit — feat(ui): streamline navigation and verify integrated retai
 Published 085be17 to origin/main with approval and verified the remote head. Updated .streamlit/config.toml, app/components/shell.py, app/main.py and tests/browser_smoke.py with native Light, Dark and System choices, navigation contrast, metric styling, page descriptions and theme guidance.
 
 Ran .\.venv\Scripts\python.exe tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. Chrome 159 switched Light to Dark, retained Dark on sign-in, visited all eleven pages at 1366 and 390 px and switched back. Changed the test to target the menu controls by ID. Restored the Staff tagline after the first regression check. The project venv passed pip check and python -m pytest -q --tb=short (69 passed including the pending demo test, 12 Prophet warnings). Check the theme after restarting the existing server.
+
+## Step 19 — Documentation and viva
+
+Built the setup and two-invoice walkthrough in README.md, operator guide and ERD in docs/GUIDE.md and historical evaluation and viva questions in docs/EVALUATION.md. Added app/demo.py, a regression in tests/test_analytics_dashboard.py and .github/workflows/tests.yml. Limited discovery to tests in pytest.ini after pytest also found the disposable copy. UI commit 0515b51 remains local.
+
+Verified on D in data/verify19 with a source-only copy including the new demo and tests. No .env, workbook, existing database or trained artifacts. Created the environment with .\.venv\Scripts\python.exe -m venv data/verify19/.venv and ran the fresh Python 3.11.9 interpreter with the following commands.
+
+- python -m pip install --disable-pip-version-check -q -r requirements-dev.txt and python -m pip check passed.
+- python -m app.demo generated the CSV. python -m pytest -q --tb=short passed 69 tests in both environments with 12 upstream Prophet deprecation warnings each. The demo regression confirmed preview, repeat import, file protection, two orders, two new buyers and £23 net sales.
+- python tests/browser_smoke.py passed on the fresh copy with external Playwright tooling. Local Streamlit startup, login, both palettes, keyboard access, all pages at both widths and logout passed.
+- Checked relative links and referenced Python module paths. All four notebooks already had only kernelspec metadata with empty cell metadata, no execution counts and zero outputs. Optional private training was not repeated. Remote CI awaits approved push.
+
+Manual check — try the README demo in a separate shop. Viva — Why does the demo use CSV history? It tests totals and repeat imports while keeping live stock unchanged.
+
+Suggested commit — docs: document retail workflows and verify setup with a synthetic demo
+
+Next file is Codex-Prompts/20-GitHub-Repository.txt.
