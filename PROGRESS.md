@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/21-Review-Commit-Push.txt.
+Next file is Codex-Prompts/22-Fresh-Clone-and-Handover.txt. Wait for user permission.
 
 ## GitHub connection before Step 03
 
@@ -403,4 +403,15 @@ The project venv passed python -m pip check and python -m pytest -q --tb=short (
 Manual check — open the bell after recording a live stock change. Events show UTC. Alerts refresh on app interaction. No background notifications. Pending approval for origin/main.
 Viva — Why scope preferences by account? Staff can choose their own display defaults without changing shop rules or another user's settings.
 
-Next file is Codex-Prompts/21-Review-Commit-Push.txt.
+## Step 21 — Publication review
+
+Only PROGRESS.md changed in this review. gh api user and gh repo view verified ibrar-ds has Admin access to private ibrar-ds/RetainIQ. git remote -v confirmed both URLs. After git fetch origin, git rev-parse HEAD and git ls-remote origin refs/heads/main both returned daefdfd24e172f1b77445cabf43d58548a95926a before this record. git rev-list --left-right --count HEAD...origin/main returned 0 and 0. The previous push included b334d8d, 901059c, afcac67, fde0446 and daefdfd. gh pr list reported no open PRs.
+
+- git status -sb, git fsck --full --no-dangling, git diff --check origin/main..HEAD and git diff --cached --check passed. git check-ignore covered private settings, datasets, models, environments, backups and reference folders.
+- Reviewed git ls-files and historical paths. A local Python scan using git rev-list --objects HEAD and git cat-file --batch checked 26 commits and 256 file versions across 101 paths. Largest file was 44,023 bytes. Four notebooks had no outputs, execution counts, attachments or unexpected metadata. The only contact pattern matched a mocked SMTP fixture. No private payloads or large binaries identified by these checks.
+- Project venv python -m pip check passed. python -m pytest -q --tb=short passed 71 tests with 12 Prophet warnings in 182.11 seconds. python tests/browser_smoke.py with .venv/browser-tools on PYTHONPATH passed Chrome 159 desktop and narrow checks on all eleven pages.
+- gh run list and gh run view 50901615948 --log confirmed 71 passed and 12 warnings on daefdfd. Manual check — compare the main commit with the Actions run head.
+
+Suggested commit — docs: record repository and test verification for handover
+Pending approval to publish this review separately. No new push in this step.
+Next file is Codex-Prompts/22-Fresh-Clone-and-Handover.txt. Wait for user permission.
