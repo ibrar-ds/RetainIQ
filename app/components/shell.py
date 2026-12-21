@@ -24,17 +24,33 @@ def select_page(name: str) -> None:
     st.session_state.page = name
 
 
-def navigation(user: Account, status: str) -> str:
-    """Render one active page using native keyboard-accessible buttons."""
-    current = st.session_state.setdefault("page", "Dashboard")
+def appearance() -> None:
+    """Keep native theme handling for charts, dialogs, controls and grids."""
     st.html("""
     <style>
     .stMainBlockContainer {padding-top:3.75rem;max-width:1250px}
-    [data-testid="stCaptionContainer"] p {color:#455971}
+    [data-testid="stMain"] h1 {
+        font-size:clamp(1.8rem,3vw,2.55rem); letter-spacing:-.035em;
+        padding-bottom:.4rem; line-height:1.15;
+    }
+    [data-testid="stMain"] h1:before {
+        content:""; display:block; width:3rem; height:5px; border-radius:6px;
+        background:linear-gradient(90deg,#0AA493,#549CFF); margin-bottom:.8rem;
+    }
+    [data-testid="stMetric"], [data-testid="stForm"] {
+        background:linear-gradient(125deg,rgba(40,180,167,.085),rgba(80,140,236,.035));
+        box-shadow:0 5px 18px rgba(8,26,48,.06);
+    }
+    [data-testid="stMetric"] {border-top:3px solid #15998E; padding:1rem}
+    [data-testid="stColumn"]:nth-child(even) [data-testid="stMetric"] {border-top-color:#538BD8}
+    [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+    [data-testid="stSidebar"] a {color:#83E8D8}
+    [data-testid="stSidebar"] hr {margin:.65rem 0;border-color:#385068}
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#C0D3E6}
     [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
     [data-testid="stMetricValue"] > div {white-space:normal}
     :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
-        outline:3px solid #094e99 !important;outline-offset:2px;
+        outline:3px solid #458CF5 !important;outline-offset:2px;
     }
     [data-baseweb="tab-list"] {overflow-x:auto;padding:5px}
     [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:1rem}
@@ -48,20 +64,25 @@ def navigation(user: Account, status: str) -> str:
     [data-testid="stSidebar"] .stVerticalBlock {gap:4px}
     [data-testid="stSidebar"] button[kind] {
         justify-content:flex-start; border:0; border-radius:8px;
-        min-height:34px; background:transparent; color:#415269;
+        min-height:34px; background:transparent; color:#E0ECF8;
     }
     [data-testid="stSidebar"] button[kind] p {font-size:14px}
-    [data-testid="stSidebar"] button[kind]:hover {background:#e9eef4}
+    [data-testid="stSidebar"] button[kind]:hover {background:#26455E}
     [data-testid="stSidebar"] button[kind="primary"] {
-        background:#deecfc; color:#104579; font-weight:600; box-shadow:inset 4px 0 #1767b0;
+        background:#18484F; color:#ACFFF0; font-weight:600; box-shadow:inset 4px 0 #54DEC5;
     }
-    h1 {font-size:1.8rem}
     </style>
     """)
+
+
+def navigation(user: Account, status: str) -> str:
+    """Render one active page using native keyboard-accessible buttons."""
+    current = st.session_state.setdefault("page", "Dashboard")
     with st.sidebar:
         st.markdown("[Skip to page content](#main-content)")
-        st.markdown("### :blue[:material/trending_up:] RetainIQ")
+        st.markdown("### :material/trending_up: RetainIQ")
         st.caption("Retention and revenue intelligence")
+        st.markdown(":small[:material/contrast: Light / Dark · top-right ⋮ menu]")
         st.divider()
         for name, (icon, _, _) in PAGES.items():
             if name not in user.pages:

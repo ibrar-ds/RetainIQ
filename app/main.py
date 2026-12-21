@@ -6,7 +6,7 @@ import streamlit as st
 from sqlalchemy.engine import Engine
 
 from app.components import administration, analytics, churn, customers, forecast, insights, inventory, reports, sales
-from app.components.shell import navigation, preview
+from app.components.shell import PAGES, appearance, navigation, preview
 from app.config import workbook_path
 from app.db import database
 from app.services import auth
@@ -63,6 +63,7 @@ def account_form(engine: Engine, *, staff: bool = False) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="RetainIQ", page_icon="📈", layout="wide")
+    appearance()
     engine = connect(database.DATABASE, len(database.MIGRATIONS))
     token = st.session_state.get("token")
     if not token:
@@ -74,6 +75,7 @@ def main() -> None:
             if st.session_state.pop("account_changed", False):
                 st.info("Account updated. Sign in again.")
             account_form(engine)
+            st.caption(":material/contrast: Choose Light, Dark or System in the top-right ⋮ menu.")
         return
     if st.session_state.get("logout"):
         auth.logout(engine, token)
@@ -89,6 +91,7 @@ def main() -> None:
     status = workbook_status(workbook_path()) if user.role == "Admin" else ""
     navigation(user, status)
     st.title(page, anchor="main-content")
+    st.caption(PAGES[page][2])
     if page != "Sales entry":
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)

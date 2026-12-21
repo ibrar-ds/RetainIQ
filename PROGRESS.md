@@ -332,3 +332,9 @@ Viva question — Why cache category labels only? Their mapping is deterministic
 Next file is Codex-Prompts/19-Documentation-and-Viva.txt.
 
 Suggested commit — feat(ui): streamline navigation and verify integrated retail workflows
+
+## Appearance update
+
+Published 085be17 to origin/main with approval and verified the remote head. Updated .streamlit/config.toml, app/components/shell.py, app/main.py and tests/browser_smoke.py with native Light, Dark and System choices, navigation contrast, metric styling, page descriptions and theme guidance.
+
+Ran .\.venv\Scripts\python.exe tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. Chrome 159 switched Light to Dark, retained Dark on sign-in, visited all eleven pages at 1366 and 390 px and switched back. Changed the test to target the menu controls by ID. Restored the Staff tagline after the first regression check. The project venv passed pip check and python -m pytest -q --tb=short (69 passed including the pending demo test, 12 Prophet warnings). Check the theme after restarting the existing server.

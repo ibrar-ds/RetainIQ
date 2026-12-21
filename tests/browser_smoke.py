@@ -21,12 +21,25 @@ from app.services import auth
 
 def check(page, secret):
     page.set_default_timeout(20000)
+
+    def theme(name, color):
+        page.get_by_test_id("stMainMenuButton").click()
+        page.get_by_test_id(f"stMainMenuItem-theme-{name}").click()
+        page.keyboard.press("Escape")
+        page.wait_for_function("""color => getComputedStyle(
+            document.querySelector('[data-testid="stApp"]')).backgroundColor === color""",
+            arg=color)
+
+    page.get_by_label("Username", exact=True).wait_for()
+    theme("Light", "rgb(251, 252, 254)")
+    theme("Dark", "rgb(12, 21, 35)")
     page.get_by_label("Username", exact=True).fill("Owner")
     field = page.get_by_label("Password", exact=True)
     field.fill(secret)
     field.press("Enter")
     page.get_by_role("heading", name="Dashboard", exact=True).wait_for()
     sidebar = page.locator('[data-testid="stSidebar"]')
+    assert page.get_by_test_id("stApp").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(12, 21, 35)"
     button = sidebar.get_by_role("button", name="Inventory", exact=True)
     button.focus()
     page.keyboard.press("Tab")
@@ -49,6 +62,7 @@ def check(page, secret):
             }"""), (name, width)
         print("LAYOUT", name, flush=True)
     page.set_viewport_size(dict(width=1366, height=768))
+    theme("Light", "rgb(251, 252, 254)")
     sidebar.get_by_role("button", name="Sign out", exact=True).click()
     page.get_by_label("Username", exact=True).wait_for()
 
