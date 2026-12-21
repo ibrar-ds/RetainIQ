@@ -40,6 +40,7 @@ def check(page, secret):
     page.wait_for_function("document.documentElement.dataset.riq === 'Black'")
     theme("Default", "rgb(12, 21, 35)")
     assert not page.get_by_test_id("stAppDeployButton").is_visible()
+    assert not page.locator(".st-key-riq_tools").count()
     page.get_by_label("Username", exact=True).fill("Owner")
     field = page.get_by_label("Password", exact=True)
     field.fill(secret)
@@ -51,6 +52,22 @@ def check(page, secret):
     assert page.get_by_test_id("stDateInputField").first.evaluate(
         "e => getComputedStyle(e).backgroundColor") == "rgb(20, 20, 20)"
     theme("Default", "rgb(12, 21, 35)")
+
+    def open_tool(name, text):
+        page.get_by_role("button", name=name, exact=True).click()
+        page.get_by_text(text, exact=True).first.wait_for()
+
+    open_tool("Alerts", "Stock alerts")
+    page.keyboard.press("Escape")
+    open_tool("Recent activity", "Signed in")
+    page.keyboard.press("Escape")
+    open_tool("Quick settings", "Save my settings")
+    page.get_by_text("Compare periods by default", exact=True).click()
+    page.get_by_role("button", name="Save my settings").click()
+    page.get_by_text("Your defaults were saved.", exact=True).wait_for()
+    page.keyboard.press("Escape")
+    page.wait_for_function("""() => document.querySelector(
+        'input[aria-label="Compare periods"]')?.checked === false""")
     mark = sidebar.locator(".riq-mark")
     mark.wait_for()
     assert mark.bounding_box()["width"] >= 40
@@ -84,6 +101,8 @@ def check(page, secret):
     page.set_viewport_size(dict(width=390, height=800))
     theme("Black", "rgb(0, 0, 0)")
     theme("Default", "rgb(12, 21, 35)")
+    open_tool("Recent activity", "Dashboard defaults saved")
+    page.keyboard.press("Escape")
     for name in PAGES:
         page.set_viewport_size(dict(width=1366, height=768))
         sidebar.get_by_role("button", name=name, exact=True).click()

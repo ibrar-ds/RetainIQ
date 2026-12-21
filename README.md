@@ -154,6 +154,10 @@ Open Inventory insights for stock cover, reorder suggestions, fast movers and in
 
 Admin can preview and download six reports in Excel or CSV. See [report filters and file handling](docs/REPORTS.md).
 
+## Toolbar
+
+After sign-in, use the bell for live stock alerts, the history icon for recent activity and the gear for personal dashboard defaults. See the [toolbar guide](docs/GUIDE.md#toolbar) for role visibility and alert rules.
+
 ## Users and settings
 
 An Admin can create a Staff account, promote it to Admin, reset passwords and disable access. Keep at least one active Admin. Review audit history in Activity. Preferences persist in SQLite. The low-stock limit and supplier lead time prefill new products and preserve existing product overrides.

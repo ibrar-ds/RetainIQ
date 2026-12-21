@@ -7,11 +7,12 @@ from itertools import accumulate
 import plotly.graph_objects as go
 import streamlit as st
 from app.services.admin import preferences
+from app.services import toolbar
 from app.components.shell import select_page
 
 from app.services import analytics as stats
 
-CHARTS = ["Bar", "Line", "Area"]
+CHARTS = list(toolbar.CHARTS)
 LABELS = {"revenue": "Net sales", "orders": "Orders", "average": "Avg order value",
           "new": "New customers", "units": "Net units"}
 CURRENCY = {"revenue", "average"}
@@ -129,7 +130,8 @@ def _open(target, source):
     select_page(target)
 
 
-def render(engine, token, page):
+def render(engine, token, page, defaults=None):
+    defaults = defaults or toolbar.DEFAULTS
     revenue = page == "Revenue"
     a, b, c = st.columns([1, 1, 1])
     source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get)
@@ -140,8 +142,8 @@ def render(engine, token, page):
     category = c.selectbox("Category", categories, index=None, placeholder="All categories",
                            disabled=not categories, key=f"category_{page}_{source}")
     a, b = st.columns([3, 1], vertical_alignment="bottom")
-    period = a.radio("Period", stats.PERIODS, index=2, horizontal=True)
-    compare = b.toggle("Compare periods", value=True)
+    period = a.radio("Period", stats.PERIODS, index=stats.PERIODS.index(defaults["period"]), horizontal=True)
+    compare = b.toggle("Compare periods", value=defaults["compare"])
     if source == "retail_ii":
         st.caption("Workbook · 1 Dec 2009 – 9 Dec 2011 · Categories inferred from product descriptions.")
     elif source == "csv":
@@ -175,7 +177,7 @@ def render(engine, token, page):
         choices = ["revenue"] if revenue else keys
         key = a.selectbox("Metric", choices, format_func=LABELS.get, disabled=len(choices)==1)
         styles = CHARTS + (["Running total"] if key != "average" and len(current["series"]) > 1 else [])
-        style = b.selectbox("Chart", styles)
+        style = b.selectbox("Chart", styles, index=styles.index(defaults["chart"]))
         cumulative = style == "Running total"
         if cumulative:
             st.caption("Each point shows the total since the start of its period, including returns.")

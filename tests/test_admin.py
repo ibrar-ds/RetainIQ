@@ -9,7 +9,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app.db.database import engine_for, migrate
-from app.services import admin, auth, churn, forecast, inventory, sales
+from app.services import admin, auth, churn, forecast, inventory, sales, toolbar
 
 
 @pytest.fixture
@@ -23,6 +23,38 @@ def shop(tmp_path):
     staff = auth.login(db, "Clerk", secret)
     yield db, owner, staff, secret
     db.dispose()
+
+
+def test_toolbar_scope_and_live_alerts(shop):
+    db, owner, staff, secret = shop
+    assert toolbar.summary(db, owner)["count"] == 0
+    fields = dict(category="Office", name="Pen", unit="piece", selling="3",
+                  reorder_level=2, lead_days=1)
+    for code, stock in (("HIGH", 5), ("LOW", 2), ("EMPTY", 0)):
+        inventory.save(db, owner, dict(fields, code=code, opening=stock))
+    info = toolbar.summary(db, staff)
+    assert [p["code"] for p in info["products"]] == ["EMPTY", "LOW"]
+    assert all("selling_pence" not in p for p in info["products"])
+    toolbar.save(db, staff, period="Week", chart="Area", compare=False, low=False)
+    again = auth.login(db, "Clerk", secret)
+    prefs = toolbar.summary(db, again)
+    assert prefs["settings"] == dict(period="Week", chart="Area", compare=False, low=False)
+    assert prefs["count"] == 1 and prefs["products"][0]["code"] == "EMPTY"
+    assert toolbar.summary(db, owner)["settings"] == toolbar.DEFAULTS
+    assert toolbar.summary(db, owner)["count"] == 2
+    assert all(e["username"] == "Clerk" for e in toolbar.recent(db, staff))
+    events = toolbar.recent(db, owner)
+    assert any(e["username"] == "Clerk" for e in events)
+    assert any(e["action"] == "product_created" for e in events)
+    assert all(set(e) == {"username", "recorded_at", "action"} for e in events)
+    with pytest.raises(ValueError):
+        toolbar.save(db, owner, **dict(toolbar.DEFAULTS, chart="invalid"))
+    auth.logout(db, staff)
+    for fn in (toolbar.recent, toolbar.summary):
+        with pytest.raises(PermissionError):
+            fn(db, staff)
+    with pytest.raises(PermissionError):
+        toolbar.save(db, staff, **toolbar.DEFAULTS)
 
 
 def test_admin(shop):

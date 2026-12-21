@@ -6,6 +6,7 @@ import streamlit as st
 from sqlalchemy.engine import Engine
 
 from app.components import administration, analytics, churn, customers, forecast, insights, inventory, reports, sales
+from app.components import toolbar
 from app.components.shell import PAGES, appearance, brand, navigation, preview
 from app.config import workbook_path
 from app.db import database
@@ -83,6 +84,7 @@ def main() -> None:
     page = st.session_state.get("page", "Dashboard")
     try:
         user = auth.require(engine, token, page)
+        defaults = toolbar.render(engine, token, user)
     except PermissionError:
         auth.logout(engine, token)
         st.session_state.clear()
@@ -95,7 +97,7 @@ def main() -> None:
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)
     if page in ("Dashboard", "Revenue"):
-        analytics.render(engine, token, page)
+        analytics.render(engine, token, page, defaults)
     elif page == "Reports":
         reports.render(engine, token)
     elif page == "Inventory insights":

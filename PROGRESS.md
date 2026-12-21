@@ -394,4 +394,13 @@ Restored the trend arrow in app/components/shell.py and updated the tab icon in 
 
 Project Python passed -m pip check and -m pytest -q --tb=short (70 passed, 12 upstream warnings). Inspected all three palettes in Chrome with an empty test shop and corrected the navy input backgrounds in Black. Reran tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. All eleven pages passed at both widths, including checks for logo decoding, keyboard selection, Escape and saved appearance. Preview images stay outside Git. No remote changes.
 
+## Signed-in toolbar
+
+Added app/services/toolbar.py and app/components/toolbar.py. Updated app/main.py, app/components/theme.html and app/components/analytics.py to display live stock alerts, ten recent audit events and account-specific Dashboard and Revenue defaults alongside the existing theme control. Updated tests/test_admin.py, tests/browser_smoke.py, README.md and docs/GUIDE.md.
+
+The project venv passed python -m pip check and python -m pytest -q --tb=short (71 tests, 12 Prophet warnings). Verified role isolation, expired access after logout, stock limits and saved defaults on a second login. After fixing header click interception, python tests/browser_smoke.py with Playwright on PYTHONPATH passed Chrome 159 checks for the three tools, saving and applying a comparison default, activity on mobile and eleven pages at both widths. Inspected screenshots with synthetic products outside Git.
+
+Manual check — open the bell after recording a live stock change. Events show UTC. Alerts refresh on app interaction. No background notifications. Pending approval for origin/main.
+Viva — Why scope preferences by account? Staff can choose their own display defaults without changing shop rules or another user's settings.
+
 Next file is Codex-Prompts/21-Review-Commit-Push.txt.

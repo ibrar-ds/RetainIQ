@@ -14,6 +14,38 @@ html[data-riq="Black"] {
     --riq-panel:#141414; --riq-line:#383838; --riq-text:#F4F4F4; --riq-muted:#B8B8B8;
     --riq-active:#16362F; --riq-accent:#80F2D9; --riq-hover:#222; --riq-logo:#105E54;
 }
+.riq-entry {
+    padding:10px 6px 10px 22px; position:relative; overflow-wrap:anywhere;
+    border-top:1px solid var(--riq-line); color:var(--riq-text); font-size:.9rem;
+}
+.riq-entry::before {
+    position:absolute; top:17px; left:3px; content:""; width:8px; height:8px;
+    background:var(--riq-accent); border-radius:50%;
+}
+.riq-entry.urgent::before {background:#F4A52C}
+.riq-entry small {display:block; margin-top:3px; font-size:.8rem; color:var(--riq-muted)}
+.st-key-riq_tools {
+    position:fixed !important; width:max-content !important; z-index:999991; top:10px; right:var(--riq-right,174px);
+    display:flex; align-items:center; gap:2px;
+}
+.st-key-riq_tools button {
+    padding:0 !important; width:40px; height:40px; border:0; border-radius:11px;
+    background:transparent; color:var(--riq-text); position:relative;
+}
+.st-key-riq_tools button:hover, .st-key-riq_tools button[aria-expanded="true"] {
+    color:var(--riq-accent); background:var(--riq-active);
+}
+.st-key-riq_tools button [data-testid="stMarkdownContainer"] {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+.st-key-riq_tools button [data-testid="stIconMaterial"] {font-size:22px}
+.st-key-riq_tools button > div > [aria-hidden="true"] {display:none}
+.st-key-riq_tools button [data-has-shortcut] {gap:0}
+.st-key-riq_tools button > div {justify-content:center}
+@media(max-width:480px) {
+    .st-key-riq_tools button {width:34px}
+    #riq-theme {padding-inline:6px !important; gap:6px !important}
+}
 #riq-theme, #riq-options button {
     display:flex; align-items:center; gap:10px; cursor:pointer; color:var(--riq-text);
     background:transparent; border:0; font:500 14px system-ui; border-radius:10px;
@@ -140,6 +172,12 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
         requestAnimationFrame(apply);
     }
     menu.before(group, panel);
+    function alignTools() {
+        const right = window.innerWidth - group.getBoundingClientRect().left + 4;
+        document.documentElement.style.setProperty("--riq-right", right + "px");
+    }
+    new ResizeObserver(alignTools).observe(group);
+    window.addEventListener("resize", alignTools);
     let saved;
     try { saved = localStorage.getItem(key); } catch {}
     choose(choices.includes(saved) ? saved : "Default");

@@ -9,6 +9,14 @@ Start with the [PowerShell setup and demo](../README.md#quick-start) in a clean 
 3. Review the live revenue and inventory movement. Explain why the short demo history cannot substantiate a 30-day forecast. Use the [evaluation summary](EVALUATION.md) for historical evidence.
 4. Create a Staff account in Users and settings. Sign out, then sign in as Staff. Demonstrate the reduced menu and restricted fields. Sign out again. Keep the demo database separate from a real shop.
 
+## Toolbar
+
+After signing in, use the three icons beside Theme. Open a panel to refresh its contents. Press Escape to close it.
+
+- **Alerts** lists up to eight active Live shop products, empty stock first. The amber dot indicates a current stock issue. Low stock means a positive quantity at or below the item's reorder level. Open Inventory for the full list. These alerts are independent of the selected dashboard source and date.
+- **Recent activity** shows the latest ten recorded events in UTC. Admin sees activity across the shop. Staff see only events linked to their own account. Detailed audit records remain under Users and settings for Admin.
+- **Quick settings** saves your default Dashboard and Revenue period, chart and comparison preference. You can also mute low-stock alerts. Empty-stock warnings stay enabled. Your choices are tied to your account. Admin can open Users and shop settings for shared defaults and backups.
+
 ## Daily tasks
 
 | Page | What to check |
