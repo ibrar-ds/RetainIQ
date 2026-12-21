@@ -100,6 +100,9 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             assert not app.exception and app.metric[0].value == "£12.99"
             assert app.metric[-2].value == "£10.00"
             assert app.metric[-1].value == "£2.99"
+        elif page == "Churn risk":
+            assert "No scores saved" in app.info[0].value
+            assert any(b.label == "Refresh scores" for b in app.main.button)
         elif page == "Customers and bills":
             app.radio[0].set_value("Customer ledger").run()
             assert not app.exception and app.metric[-1].value == "£2.99"

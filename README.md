@@ -121,3 +121,7 @@ Run [Notebook 02](notebooks/02_churn_features.ipynb) with the same environment a
 ## Step 12 churn training
 
 See [training commands and historical results](docs/CHURN_TRAINING.md). Open [Notebook 03](notebooks/03_train_churn.ipynb) to inspect the local evaluation report without refitting the model.
+
+## Step 13 churn risk
+
+As Admin, open Churn risk, select Workbook and press Refresh scores. See [the review guide](docs/CHURN_RISK.md) for prerequisites, interpretation and stale scores.

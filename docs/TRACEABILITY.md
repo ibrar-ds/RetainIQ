@@ -51,3 +51,7 @@ Step 11 uses app/ml/features.py and app/ml/build_features.py. The tests in tests
 ## FR-11 offline model selection
 
 app/ml/train_churn.py compares three classifiers on four chronological folds. tests/test_train_churn.py checks synthetic end-to-end training, reload parity, feature schema, single-class handling and split integrity. See docs/CHURN_TRAINING.md and Notebook 03 for measured results. Live scoring and explanations remain pending.
+
+## FR-11 through FR-13 delivered
+
+app/services/churn.py, app/ml/churn_score.py and app/components/churn.py implement Admin refresh, persisted estimates, linear SHAP explanations and GBP exposure. tests/test_churn_page.py verifies boundaries, spend windows, SHAP alignment, hidden identities, permissions, refresh failures and reruns. tests/test_foundation.py verifies the empty page. See docs/CHURN_RISK.md for limitations.

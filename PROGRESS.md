@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/13-SHAP-and-Churn-Page.txt.
+Next file is Codex-Prompts/14-Forecast.txt.
 
 ## GitHub connection before Step 03
 
@@ -26,7 +26,7 @@ Next file is Codex-Prompts/13-SHAP-and-Churn-Page.txt.
 | 10 | Dashboard and Revenue | Done | Passed |
 | 11 | Churn Features | Done | Passed |
 | 12 | Train Churn | Done | Passed |
-| 13 | SHAP and Churn Page | Pending | Pending |
+| 13 | SHAP and Churn Page | Done | Passed |
 | 14 | Forecast | Pending | Pending |
 | 15 | Inventory Insights | Pending | Pending |
 | 16 | Reports | Pending | Pending |
@@ -200,3 +200,23 @@ Viva question — Why evaluate only the selected model on the held-out date? Cho
 No training blockers. Live performance is unknown. Next file is Codex-Prompts/13-SHAP-and-Churn-Page.txt.
 
 Suggested commit — feat(ml): train and evaluate churn classifiers on chronological folds
+
+## Step 13 — SHAP and churn risk
+
+Step 12 commit 941ce06 was pushed and verified on origin/main. Step 13 is local pending approval.
+
+Added app/ml/churn_score.py, app/services/churn.py, app/components/churn.py, tests/test_churn_page.py and docs/CHURN_RISK.md. Updated app/main.py, tests/test_foundation.py, README.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Checks with .\.venv\Scripts\python.exe
+
+- -m pytest tests/test_churn_page.py -q --tb=short passed four isolated checks.
+- Python stdin smoke test using the saved pipeline, Workbook partitions and temporary SQLite under data verified 5,878 buyers (1,900 Low, 1,547 Medium, 2,431 High). Maximum SHAP reconstruction probability difference was 7.78e-16 or less. Blocking a test identity hid it immediately and refresh excluded it. No shop data was changed.
+- -m pip check passed. Initial -m pytest -q --tb=short found an outdated navigation preview assertion. Replaced it with checks for the actual empty page and refresh button. Rerun passed all 44 tests in 42.32 seconds.
+
+Manual check — Admin > Churn risk > Workbook > Refresh scores. Search 14030 and review the Low band and contributions if unblocked. Live performance is unverified. No training on page reruns.
+
+Viva question — Why do SHAP contributions sum to log odds? Logistic regression combines features linearly before applying the logistic function to obtain probability.
+
+Next file is Codex-Prompts/14-Forecast.txt. No blocking checks remain.
+
+Suggested commit — feat(churn): add admin risk review with versioned scores and linear SHAP
