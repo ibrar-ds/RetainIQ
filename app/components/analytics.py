@@ -163,15 +163,17 @@ def render(engine, token, page):
             col.metric(label, amount, border=True)
     else:
         keys = ["revenue", "orders", "average", "new", "units"] if data["admin"] else ["units"]
-        for col, key in zip(st.columns(len(keys)), keys):
-            col.metric(LABELS[key], value(current[key], key),
-                       delta(current[key], previous[key]) if compare else None, border=True)
+        with st.container(key="sales_summary"):
+            st.markdown("**Sales activity**")
+            for col, key in zip(st.columns(len(keys)), keys):
+                col.metric(LABELS[key], value(current[key], key),
+                           delta(current[key], previous[key]) if compare else None, border=True)
     if not current["has_data"]:
         st.info("No matching sales in this period. Try another app date, source or category.")
     with st.container(border=True):
         a, b = st.columns(2)
         choices = ["revenue"] if revenue else keys
-        key = a.selectbox("Sales activity", choices, format_func=LABELS.get, disabled=len(choices)==1)
+        key = a.selectbox("Metric", choices, format_func=LABELS.get, disabled=len(choices)==1)
         styles = CHARTS + (["Running total"] if key != "average" and len(current["series"]) > 1 else [])
         style = b.selectbox("Chart", styles)
         cumulative = style == "Running total"
@@ -190,19 +192,24 @@ def render(engine, token, page):
                    "New customers made their first purchase in this source during the period.")
         _finance(current, source, category)
     if not revenue:
-        if data["leaders"]:
+        sellers, summary = st.columns([3, 2], border=True)
+        with sellers:
             st.markdown("**Best sellers by net units**")
-            st.plotly_chart(best_sellers(data["leaders"]), width="stretch", config=options)
-            with st.expander("Product details"):
-                st.dataframe(data["leaders"], hide_index=True, width="stretch")
-        st.markdown("**Stock health**")
-        if data["stock"] is None:
-            st.caption("Select Live shop to see current stock. Historical files have no stock counts.")
-        else:
-            for col, (key, label) in zip(st.columns(3), [("active", "Active items"),
-                                        ("low", "Low stock"), ("critical", "Out of stock")]):
-                col.metric(label, data["stock"][key], border=True)
-            st.caption("Current live inventory, independent of app date.")
+            if data["leaders"]:
+                st.plotly_chart(best_sellers(data["leaders"]), width="stretch", config=options)
+                with st.expander("Product details"):
+                    st.dataframe(data["leaders"], hide_index=True, width="stretch")
+            else:
+                st.caption("No products with positive net units in this period.")
+        with summary:
+            st.markdown("**Inventory summary**")
+            if data["stock"] is None:
+                st.caption("Select Live shop to see current stock. Historical files have no stock counts.")
+            else:
+                for key, label in (("active", "Active items"), ("low", "Low stock"),
+                                   ("critical", "Out of stock")):
+                    st.metric(label, data["stock"][key], border=True)
+                st.caption("Current live inventory, independent of app date.")
         if source == "csv":
             st.caption("Choose Workbook or Live shop for predictions and inventory insights.")
             return

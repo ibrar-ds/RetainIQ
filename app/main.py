@@ -6,7 +6,7 @@ import streamlit as st
 from sqlalchemy.engine import Engine
 
 from app.components import administration, analytics, churn, customers, forecast, insights, inventory, reports, sales
-from app.components.shell import PAGES, appearance, navigation, preview
+from app.components.shell import PAGES, appearance, brand, navigation, preview
 from app.config import workbook_path
 from app.db import database
 from app.services import auth
@@ -68,7 +68,7 @@ def main() -> None:
     token = st.session_state.get("token")
     if not token:
         with st.columns([1, 2, 1])[1]:
-            st.title("RetainIQ")
+            brand()
             st.caption("Retention and revenue intelligence")
             if st.session_state.pop("created", False):
                 st.success("Admin account created. Sign in to continue.")

@@ -14,7 +14,7 @@ py -3.11 -m venv .venv
 
 Open http://127.0.0.1:8501 or the local port shown in the terminal. Stop with Ctrl+C. The retail dashboard works offline after installation. Email delivery needs a connection. Use the project root so Streamlit loads .streamlit/config.toml.
 
-Create the first Admin on a trusted machine and sign in. Choose **Default** (navy), **White** or **Black** from the top-right toolbar. The browser remembers this choice when local storage is available. Restart Streamlit after changing the theme configuration file.
+Create the first Admin on a trusted machine and sign in. Choose **Default** (navy), **White** or **Black** from the compact theme dropdown in the top-right toolbar. White uses a light workspace with a charcoal sidebar. The browser remembers this choice when local storage is available. Restart Streamlit after changing the theme configuration file.
 
 ## Try a synthetic sale history
 

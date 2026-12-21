@@ -23,13 +23,14 @@ def check(page, secret):
     page.set_default_timeout(20000)
 
     def theme(name, color):
-        control = page.get_by_role("group", name="Theme").get_by_role("button", name=name)
-        control.click()
+        control = page.get_by_role("combobox", name="Theme", exact=True)
+        control.select_option(name)
         page.wait_for_function("""color => getComputedStyle(
             document.querySelector('[data-testid="stApp"]')).backgroundColor === color""",
             arg=color)
 
     page.get_by_label("Username", exact=True).wait_for()
+    page.locator(".riq-mark").wait_for()
     theme("White", "rgb(255, 255, 255)")
     theme("Black", "rgb(0, 0, 0)")
     page.reload()
@@ -43,6 +44,12 @@ def check(page, secret):
     page.get_by_role("heading", name="Dashboard", exact=True).wait_for()
     sidebar = page.locator('[data-testid="stSidebar"]')
     assert page.get_by_test_id("stApp").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(12, 21, 35)"
+    mark = sidebar.locator(".riq-mark")
+    mark.wait_for()
+    assert mark.bounding_box()["width"] >= 40
+    assert mark.locator("span").evaluate_all(
+        "els => els.map(e => e.getBoundingClientRect().height)") == [11, 18, 25]
+    assert page.locator("h1").first.evaluate("e => getComputedStyle(e, '::before').content") == "none"
     for selector in ("button p", 'button [data-has-shortcut] [data-testid="stIconMaterial"]'):
         positions = sidebar.locator(selector).evaluate_all(
             "els => els.map(e => Math.round(e.getBoundingClientRect().left))")

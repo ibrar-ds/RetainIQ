@@ -3,20 +3,25 @@
     display:none !important;
 }
 #riq-theme {
-    display:flex; gap:2px; padding:3px; margin-right:4px;
-    border:1px solid #788ea766; border-radius:12px;
+    display:inline-flex; position:relative; align-items:center; margin-right:6px;
+    color:#E7F0FA; color-scheme:dark;
 }
-#riq-theme button {
-    display:flex; align-items:center; gap:6px; font:600 .8rem sans-serif;
-    border:none; color:inherit; background:transparent;
-    cursor:pointer; padding:8px 10px; border-radius:9px;
+html[data-riq="White"] #riq-theme {color:#253852; color-scheme:light}
+#riq-theme select {
+    appearance:none; font:500 .86rem system-ui; padding:7px 28px 7px 34px;
+    border:1px solid #8195AB55; border-radius:9px; background:transparent;
+    color:inherit; cursor:pointer;
 }
-#riq-theme button::before {
-    content:""; background:var(--swatch); width:11px; height:11px;
-    border:1px solid #8795a9; border-radius:50%;
+#riq-theme select:hover {background:#8095AA18}
+#riq-theme::before, #riq-theme::after {content:""; position:absolute; pointer-events:none}
+#riq-theme::before {
+    left:11px; width:14px; height:14px; border-radius:50%; border:1.5px solid;
+    background:linear-gradient(90deg,currentColor 50%,transparent 50%);
 }
-#riq-theme button:hover {background:#7A98AD33}
-#riq-theme button[aria-pressed="true"] {background:#10736B; color:white}
+#riq-theme::after {
+    right:12px; width:6px; height:6px; border:solid; border-width:0 1.5px 1.5px 0;
+    transform:translateY(-2px) rotate(45deg);
+}
 html[data-riq="Black"] :is([data-testid="stApp"], [data-testid="stHeader"],
     [data-testid="stMain"], [data-testid="stSidebar"]) {background:#000 !important}
 html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
@@ -24,8 +29,7 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
     background:#141414 !important;
 }
 @media(max-width:560px) {
-    #riq-theme button {font-size:12px; padding:9px 6px}
-    #riq-theme button::before {display:none}
+    #riq-theme select {font-size:13px; min-height:40px}
 }
 </style>
 <script>
@@ -33,13 +37,16 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
     // Streamlit 1.68 renders the toolbar separately from the rerunning page.
     const menu = document.querySelector('[data-testid="stMainMenu"]');
     if (!menu || document.getElementById("riq-theme")) return;
-    const choices = {Default:"#0C1523", White:"#fff", Black:"#000"};
-    const group = document.createElement("div");
+    const choices = ["Default", "White", "Black"];
+    const group = document.createElement("label");
     group.id = "riq-theme";
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "Theme");
+    group.title = "Theme";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Theme");
+    for (const name of choices) select.add(new Option(name, name));
+    group.append(select);
     const key = "retainiq.appearance";
-    function choose(name) {
+    function choose(name, interactive = false) {
         const base = name === "White" ? "Light" : "Dark";
         // Use the native palette so canvas grids and charts also change.
         const trigger = menu.querySelector('[data-testid="stMainMenuButton"]');
@@ -56,24 +63,17 @@ html[data-riq="Black"] :is([data-testid="stMetric"], [data-testid="stForm"],
                 return;
             }
             document.documentElement.dataset.riq = name;
-            for (const button of group.children) {
-                button.setAttribute("aria-pressed", String(button.textContent === name));
-            }
+            select.value = name;
+            if (interactive) select.focus({preventScroll:true});
+            else if (document.activeElement === trigger) trigger.blur();
             try { localStorage.setItem(key, name); } catch {}
         }
         requestAnimationFrame(apply);
     }
-    for (const [name, color] of Object.entries(choices)) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.style.setProperty("--swatch", color);
-        button.textContent = name;
-        button.onclick = () => choose(name);
-        group.append(button);
-    }
+    select.onchange = () => choose(select.value, true);
     menu.before(group);
     let saved;
     try { saved = localStorage.getItem(key); } catch {}
-    choose(Object.hasOwn(choices, saved) ? saved : "Default");
+    choose(choices.includes(saved) ? saved : "Default");
 })();
 </script>

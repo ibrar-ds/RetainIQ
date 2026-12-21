@@ -382,4 +382,10 @@ Updated .streamlit/config.toml, app/main.py, app/components/shell.py and app/com
 
 Viva — Why exclude running totals for average order value? A cumulative average requires total sales divided by total orders. Adding daily averages produces a misleading value.
 
+## Sidebar and dashboard design follow-up
+
+Replaced the missing inline SVG with a three-bar HTML/CSS mark at login and in navigation. Added a compact theme dropdown, charcoal sidebar, red active item, grouped sales cards and adjacent product and inventory panels. Removed the decorative heading stripe. Changed .streamlit/config.toml, app/main.py, app/components/shell.py, theme.html and analytics.py, tests/browser_smoke.py, README.md and docs/GUIDE.md.
+
+Project Python passed -m pip check and -m pytest -q --tb=short (70 passed, 12 Prophet warnings). Ran tests/browser_smoke.py with Playwright on PYTHONPATH from .venv/browser-tools. Verified the logo dimensions, absence of the heading stripe, theme choices and layout at 1366 and 390 pixels in Chrome. Inspected the White dashboard screenshot from a disposable empty shop. Pending user review before pushing to origin/main.
+
 Next file is Codex-Prompts/21-Review-Commit-Push.txt.

@@ -4,7 +4,7 @@ Start with the [PowerShell setup and demo](../README.md#quick-start) in a clean 
 
 ## Five-minute demonstration
 
-1. Try Default, White and Black in the top-right toolbar. Sign in as Admin. Run the [two-invoice exercise](../README.md#try-a-synthetic-sale-history). Show how changing the source or date changes the totals.
+1. Use the top-right dropdown to try Default, White and Black. Look for the red three-bar RetainIQ logo above the navigation. Sign in as Admin. Run the [two-invoice exercise](../README.md#try-a-synthetic-sale-history). Show how changing the source or date changes the totals.
 2. In the demo database, create a live product with code DEMOPEN, price £3.50, cost £2 and five opening units. Enter a category, unit and supplier lead time. Sell two units through Checkout to a fictional buyer. Collect £5 and save once. Show the £7 receipt, three remaining units and £2 balance. Record the remaining £2 in Customers and bills and verify the balance. The CSV figures stay unchanged.
 3. Review the live revenue and inventory movement. Explain why the short demo history cannot substantiate a 30-day forecast. Use the [evaluation summary](EVALUATION.md) for historical evidence.
 4. Create a Staff account in Users and settings. Sign out, then sign in as Staff. Demonstrate the reduced menu and restricted fields. Sign out again. Keep the demo database separate from a real shop.

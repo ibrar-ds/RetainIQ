@@ -36,23 +36,43 @@ def appearance() -> None:
         font-size:clamp(1.8rem,3vw,2.55rem); letter-spacing:-.035em;
         padding-bottom:.4rem; line-height:1.15;
     }
-    [data-testid="stMain"] h1:before {
-        content:""; display:block; width:3rem; height:5px; border-radius:6px;
-        background:linear-gradient(90deg,#0AA493,#549CFF); margin-bottom:.8rem;
-    }
+    [data-testid="stHeader"] {box-shadow:0 1px 0 #8297AC33}
     [data-testid="stMetric"], [data-testid="stForm"] {
-        background:linear-gradient(125deg,rgba(40,180,167,.085),rgba(80,140,236,.035));
-        box-shadow:0 5px 18px rgba(8,26,48,.06);
+        background:#162538; box-shadow:0 3px 10px #07152516; border-radius:10px;
     }
-    [data-testid="stMetric"] {border-top:3px solid #15998E; padding:1rem}
-    [data-testid="stColumn"]:nth-child(even) [data-testid="stMetric"] {border-top-color:#538BD8}
+    html[data-riq="White"] [data-testid="stMain"] {background:#F5F8FC}
+    html[data-riq="White"] :is([data-testid="stMetric"], [data-testid="stForm"],
+        [data-testid="stVerticalBlockBorderWrapper"]) {background:white}
+    [data-testid="stMetric"] {padding:.5rem}
+    .st-key-sales_summary [data-testid="stMetric"] {padding:.4rem; container-type:inline-size}
+    .st-key-sales_summary [data-testid="stMetricValue"] {
+        font-size:clamp(1rem,14cqw,1.8rem); font-weight:600;
+    }
+    .st-key-sales_summary [data-testid="stMetricValue"] {color:#73BAFF}
+    .st-key-sales_summary [data-testid="stColumn"]:nth-child(even) [data-testid="stMetricValue"] {
+        color:#50D9B6;
+    }
+    html[data-riq="White"] .st-key-sales_summary [data-testid="stMetricValue"] {color:#1263B7}
+    html[data-riq="White"] .st-key-sales_summary [data-testid="stColumn"]:nth-child(even)
+        [data-testid="stMetricValue"] {color:#007662}
     [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;letter-spacing:-.025em}
     [data-testid="stSidebar"] a[href="#main-content"]:not(:focus) {
         position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden;
     }
     .riq-brand {display:flex; gap:12px; align-items:center; font-size:1.85rem;
         font-weight:800; letter-spacing:-.04em}
-    .riq-brand svg {width:44px; height:44px; flex:none}
+    .riq-mark {
+        display:inline-flex; align-items:flex-end; justify-content:center; gap:4px;
+        flex:none; width:44px; height:44px; padding-bottom:10px; box-sizing:border-box;
+        background:linear-gradient(140deg,#FF574B,#D21B41); border-radius:13px;
+        box-shadow:inset 0 1px 0 #FFFFFF50, 0 4px 12px #AB13262E;
+    }
+    .riq-mark span {display:block; width:5px; height:11px; background:white; border-radius:3px}
+    .riq-mark span:nth-child(2) {height:18px}
+    .riq-mark span:nth-child(3) {height:25px}
+    [data-testid="stSidebar"] {background:#201D24; color:#F8F7FA}
+    [data-testid="stSidebar"] .riq-brand {color:white}
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:#D1CBD7}
     [data-testid="stSidebar"] button[kind] > div,
     [data-testid="stSidebar"] button[kind] [data-has-shortcut] {
         display:flex !important; justify-content:flex-start !important;
@@ -62,14 +82,14 @@ def appearance() -> None:
         display:inline-flex; width:22px; justify-content:center; font-size:20px;
     }
     [data-testid="stSidebar"] hr {margin:.65rem 0;border-color:#8297AC55}
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:inherit;opacity:.88}
+    [data-testid="stSidebar"] [data-testid="stSidebarHeader"] {height:2.5rem}
     [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
     [data-testid="stMetricValue"] > div {white-space:normal}
     :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
         outline:3px solid #458CF5 !important;outline-offset:2px;
     }
     [data-baseweb="tab-list"] {overflow-x:auto;padding:5px}
-    [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:1rem}
+    [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:.25rem}
     @media (max-width:760px) {
         .stMainBlockContainer {padding:3.75rem 1rem 2rem}
         [data-testid="stSidebar"] button[kind] {min-height:44px !important}
@@ -83,12 +103,21 @@ def appearance() -> None:
         min-height:40px; padding:6px 16px; background:transparent; color:inherit;
     }
     [data-testid="stSidebar"] button[kind] p {font-size:14px}
-    [data-testid="stSidebar"] button[kind]:hover {background:#209E9226}
+    [data-testid="stSidebar"] button[kind]:hover {background:#FFFFFF14}
     [data-testid="stSidebar"] button[kind="primary"] {
-        background:#148F812B; color:inherit; font-weight:600; box-shadow:inset 4px 0 #12AA96;
+        background:#D62240; color:white; font-weight:600;
     }
     </style>
     """)
+
+
+def brand() -> None:
+    """Use regular HTML elements so the logo survives Streamlit sanitization."""
+    st.html("""
+    <div class="riq-brand">
+      <span class="riq-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      RetainIQ
+    </div>""")
 
 
 def navigation(user: Account, status: str) -> str:
@@ -96,15 +125,7 @@ def navigation(user: Account, status: str) -> str:
     current = st.session_state.setdefault("page", "Dashboard")
     with st.sidebar:
         st.markdown("[Skip to page content](#main-content)")
-        st.html("""
-        <div class="riq-brand">
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <rect width="48" height="48" rx="14" fill="#09786F"/>
-            <path d="M10 32L20 21L26 26L38 13M28 13H38V23"
-                  stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/>
-            <circle cx="12" cy="33" r="4.5" fill="#7BFFE3"/>
-          </svg>RetainIQ
-        </div>""")
+        brand()
         st.caption("Retention and revenue intelligence")
         st.divider()
         for name, (icon, _, _) in PAGES.items():
