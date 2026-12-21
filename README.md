@@ -49,7 +49,7 @@ Use the Python 3.11 environment with requirements-dev.txt installed. Complete th
 .\.venv\Scripts\python.exe -m app.db.import_history
 ```
 
-The command migrates data/retainiq.sqlite3 and imports included lines from the two Step 04 Parquet partitions. A second run of the same snapshot should report zero added lines. The Inventory page uses live products only. Keep the SQLite file and any journals private.
+The command migrates data/retainiq.sqlite3 and imports included lines from the two Parquet partitions from the workbook analysis. A second run of the same snapshot should report zero added lines. The Inventory page uses live products only. Keep the SQLite file and any journals private.
 
 ### Database rules
 
@@ -63,7 +63,7 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Dashboard, Inventory, Sales entry, Admin Revenue and the Admin customer ledger are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Admins can access all eleven pages. User editing is planned.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
 
@@ -107,9 +107,9 @@ Select Workbook, Live shop or CSV history. Workbook opens on 9 December 2011 wit
 - Receipts sum payments by payment date. Open balances cover all live bills through the selected end date less payments through that date. These figures require Live shop with all categories because payments belong to invoices. Stock alerts show current active live inventory independent of historical dates.
 - Staff receive quantities, best sellers by units and current live stock alerts. Financial comparisons and the Revenue page require Admin. Choose Line, Area, Bar, Step or Dots for the chart. Future forecasts and churn scoring are separate modules.
 
-## Step 11 churn features
+## Churn features
 
-With the Step 04 partitions available, run from the project root in PowerShell.
+With the workbook partitions available, run from the project root in PowerShell.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
@@ -118,22 +118,22 @@ With the Step 04 partitions available, run from the project root in PowerShell.
 
 Run [Notebook 02](notebooks/02_churn_features.ipynb) with the same environment and horizon. Check for four validation folds and the reserved 2011-09-09 cutoff on the original data. Keep data/processed/churn and notebook outputs private. See [feature definitions and counts](docs/CHURN_FEATURES.md).
 
-## Step 12 churn training
+## Churn training
 
 See [training commands and historical results](docs/CHURN_TRAINING.md). Open [Notebook 03](notebooks/03_train_churn.ipynb) to inspect the local evaluation report without refitting the model.
 
-## Step 13 churn risk
+## Churn risk
 
 As Admin, open Churn risk, select Workbook and press Refresh scores. See [the review guide](docs/CHURN_RISK.md) for prerequisites, interpretation and stale scores.
 
-## Step 14 forecasts
+## Forecasts
 
 See [forecast training, backtests and refresh instructions](docs/FORECAST.md). Review the latest report in [Notebook 04](notebooks/04_forecast.ipynb). Admin publishes predictions on Forecast with Refresh Predictions.
 
-## Step 15 inventory insights
+## Inventory insights
 
 Open Inventory insights for stock cover, reorder suggestions, fast movers and inactive stock. The Workbook simulation is optional. See [units, assumptions and limitations](docs/INVENTORY_INSIGHTS.md).
 
-## Step 16 reports
+## Reports
 
 Admin can preview and download six reports in Excel or CSV. See [report filters and file handling](docs/REPORTS.md).
