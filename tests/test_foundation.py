@@ -1,11 +1,14 @@
 """Exercise the offline shell without the reference workbook or a live database."""
 
 from importlib import import_module
+import secrets
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import config
+from app.db import database
+from app.services import auth
 from app.services.workspace import workbook_status
 
 ENTRY = config.ROOT / "app" / "main.py"
@@ -34,21 +37,56 @@ def test_local_settings(tmp_path, monkeypatch):
     assert "awaiting validation" in workbook_status(target)
 
 
+def submit(app, username, password):
+    app.text_input[0].set_value(username)
+    app.text_input[1].set_value(password)
+    if len(app.text_input) == 3:
+        app.text_input[2].set_value(password)
+    app.main.button[0].click().run()
+    assert not app.exception
+
+
 def test_navigation_without_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DATABASE", tmp_path / "demo.db")
     monkeypatch.setenv("RETAINIQ_WORKBOOK", str(tmp_path / "missing.xlsx"))
     app = AppTest.from_file(str(ENTRY), default_timeout=30).run()
-    assert not app.exception
-    assert [button.label for button in app.sidebar.button] == PAGES
+    assert not app.exception and not app.sidebar.button
+    assert app.subheader[0].value == "Create first Admin"
+    secret = secrets.token_urlsafe()
+    submit(app, "owner", secret)
+    assert app.subheader[0].value == "Sign in"
+    submit(app, "owner", "wrong")
+    assert app.error and not app.sidebar.button
+    submit(app, "owner", secret)
+    assert [button.label for button in app.sidebar.button] == PAGES + ["Sign out"]
     assert "No workbook found" in [item.value for item in app.sidebar.caption]
     assert app.title[0].value == "Dashboard"
     assert [metric.value for metric in app.metric] == ["—"] * 4
-    assert "No sales imported" in app.info[0].value
+    assert "not connected" in app.info[0].value
+    other = secrets.token_urlsafe()
     for page in PAGES[1:]:
         app.button(key=f"nav_{page}").click().run()
         assert not app.exception
         assert app.title[0].value == page
-        assert "Preview only" in app.info[0].value
+        if page == "Users and settings":
+            submit(app, "cashier", other)
+            assert app.success
+        else:
+            assert "Preview only" in app.info[0].value
     app.main.button[0].click().run()
     assert app.title[0].value == "Dashboard"
-    assert not app.exception
-    assert not list(tmp_path.iterdir())
+    staff = AppTest.from_file(str(ENTRY), default_timeout=30).run()
+    submit(staff, "cashier", other)
+    assert {b.label for b in staff.sidebar.button} == auth.SHARED | {"Sign out"}
+    assert [m.label for m in staff.metric] == ["Units sold", "Low stock", "Expected units"]
+    assert [c.value for c in staff.sidebar.caption] == ["Retention and revenue intelligence"]
+    app.run()
+    assert app.metric[0].label == "Revenue"
+    staff.session_state["page"] = "Revenue"
+    staff.run()
+    assert not staff.exception and not staff.metric and not staff.sidebar.button
+    assert staff.subheader[0].value == "Sign in"
+    app.button(key="logout").click().run()
+    assert not app.exception and not app.sidebar.button
+    assert app.subheader[0].value == "Sign in"
+    assert not (tmp_path / "missing.xlsx").exists()

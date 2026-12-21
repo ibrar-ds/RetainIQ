@@ -1,19 +1,97 @@
-"""Run from the project root with python -m streamlit run app/main.py."""
+"""Local Streamlit entry point. Cache only the database connection pool."""
+
+from pathlib import Path
 
 import streamlit as st
+from sqlalchemy.engine import Engine
 
 from app.components.shell import dashboard, navigation, preview
 from app.config import workbook_path
+from app.db import database
+from app.services import auth
 from app.services.workspace import workbook_status
+
+
+@st.cache_resource
+def connect(path: Path) -> Engine:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    engine = database.engine_for(path)
+    database.migrate(engine)
+    return engine
+
+
+def account_form(engine: Engine, *, staff: bool = False) -> None:
+    """Local bootstrap, sign-in and Admin-only Staff creation."""
+    setup = not staff and auth.needs_setup(engine)
+    creating = setup or staff
+    title = "Create Staff account" if staff else "Create first Admin" if setup else "Sign in"
+    with st.container(border=True):
+        st.subheader(title)
+        if creating:
+            st.caption("Choose a unique username and a password of at least 12 characters.")
+        with st.form("staff" if staff else "access", clear_on_submit=True):
+            name = st.text_input("Username", max_chars=40)
+            password = st.text_input("Password", type="password")
+            if creating:
+                confirm = st.text_input("Confirm password", type="password")
+            if not st.form_submit_button(title, type="primary", width="stretch"):
+                return
+        try:
+            if creating and password != confirm:
+                raise ValueError("Passwords do not match.")
+            if staff:
+                auth.create_staff(engine, st.session_state.token, name, password)
+                st.success("Staff account created.")
+            elif setup:
+                auth.create_admin(engine, name, password)
+                st.session_state.clear()
+                st.session_state.created = True
+                st.rerun()
+            else:
+                token = auth.login(engine, name, password)
+                if token:
+                    st.session_state.clear()
+                    st.session_state.token = token
+                    st.rerun()
+                st.error("Sign-in failed. Check your username and password.")
+        except ValueError as exc:
+            st.error(str(exc))
+        except PermissionError:
+            st.error("Access denied. Reload and sign in again.")
 
 
 def main() -> None:
     st.set_page_config(page_title="RetainIQ", page_icon="📈", layout="wide")
-    status = workbook_status(workbook_path())
-    page = navigation(status)
+    engine = connect(database.DATABASE)
+    token = st.session_state.get("token")
+    if not token:
+        with st.columns([1, 2, 1])[1]:
+            st.title("RetainIQ")
+            st.caption("Retention and revenue intelligence")
+            if st.session_state.pop("created", False):
+                st.success("Admin account created. Sign in to continue.")
+            account_form(engine)
+        return
+    if st.session_state.get("logout"):
+        auth.logout(engine, token)
+        st.session_state.clear()
+        st.rerun()
+    page = st.session_state.get("page", "Dashboard")
+    try:
+        user = auth.require(engine, token, page)
+    except PermissionError:
+        auth.logout(engine, token)
+        st.session_state.clear()
+        st.rerun()
+    status = workbook_status(workbook_path()) if user.role == "Admin" else ""
+    navigation(user, status)
     st.title(page)
     if page == "Dashboard":
-        dashboard()
+        dashboard(user)
+    elif page == "Users and settings":
+        account_form(engine, staff=True)
+        st.caption("More settings are planned for Step 17.")
+        st.button("Back to dashboard", on_click=st.session_state.update, args=({"page": "Dashboard"},))
     else:
         preview(page)
 

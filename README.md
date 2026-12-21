@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Authentication, live transactions and predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Sign-in and Staff creation work locally. Live transactions and predictions are pending. Keep this preview on localhost.
 
 ## Quick start
 
@@ -53,8 +53,16 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 ### Database rules
 
-- Use app.db.database.engine_for and migrate before first use. SQLite 3.38+ with JSON support is required. Migrations use PRAGMA user_version in a transaction. Append numbered files to MIGRATIONS, using simple semicolon-separated statements. Back up existing data before schema changes.
+- Use app.db.database.engine_for and migrate before first use. SQLite 3.38+ with JSON support is required. Migrations use PRAGMA user_version in a transaction. Append numbered files to MIGRATIONS, using one complete SQL statement per line or multiline block. Back up existing data before schema changes.
 - The importer reads 10,000 lines per batch into a temporary table under one write transaction. It checks source identity, item amounts, foreign keys, per-invoice sums and overall totals before commit. Any exception rolls back the import. Reordered, removed or changed source lines require review and a separately rebuilt database.
 - A historical line is identified by the original sheet and Excel row in this fixed workbook. Invoice numbers are unique within each source. Different times within a bill are preserved on items. The earliest timestamp dates the invoice. Reject mixed dates, countries or customers within an invoice.
 - Prices in the source can include fractional pence. Store historical unit prices as integer thousandths of GBP and round signed line amounts to integer pence. Live prices use whole pence. Invoice currency is GBP. invoice_totals sums the signed items.
 - Historical customer and product codes occupy a separate namespace. Each product uses a representative source description, with actual descriptions retained per line. Anonymous invoices have no customer link. Historical payments, stock, costs and receivables are unknown. The receivables view, payments and movements are live-only. The optional demo inventory file is never imported.
+
+## Local access
+
+Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
+
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. These business pages remain previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+
+Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.

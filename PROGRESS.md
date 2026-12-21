@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/06-Login-and-Roles.txt.
+Next file is Codex-Prompts/07-Inventory.txt.
 
 ## GitHub connection before Step 03
 
@@ -19,7 +19,7 @@ Next file is Codex-Prompts/06-Login-and-Roles.txt.
 | 03 | App Foundation | Done | Passed |
 | 04 | Workbook and EDA | Done | Passed |
 | 05 | Database and Import | Done | Passed |
-| 06 | Login and Roles | Pending | Pending |
+| 06 | Login and Roles | Done | Passed |
 | 07 | Inventory | Pending | Pending |
 | 08 | Checkout and CSV | Pending | Pending |
 | 09 | Customer Ledger | Pending | Pending |
@@ -112,3 +112,13 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check: repeat the documented offline import on the unchanged snapshot and expect added=0. The UI still uses previews. Login and role checks are next.
 - Viva question: Why is invoice number insufficient as a line ID? An invoice can contain repeated products. The workbook sheet and source row preserve individual occurrences.
 - Suggested commit: feat(db): migrate SQLite schema and import retail history atomically
+
+## 06 Login and Roles
+
+- Added app/services/auth.py, app/db/002_sessions.sql and tests/test_auth.py. Updated app/main.py, app/components/shell.py, app/db/database.py, requirements.txt, tests/test_database.py, tests/test_foundation.py, README and progress. The prior approved Step 05 commit is on main.
+- Installed bcrypt 5.0.0 in the project environment. Added local bootstrap, sign-in, Admin-only Staff creation, per-session logout, eight-hour expiry, automatic revocation and role-filtered navigation. Business modules are still previews. Only the engine is shared across sessions.
+- Ran .\.venv\Scripts\python.exe -m pip check and .\.venv\Scripts\python.exe -m pytest -q --tb=short. Fixed the initial Staff sidebar assertion to allow the shared tagline. All 16 tests passed including independent Admin and Staff sessions, direct page and service denial, disabled accounts, role changes, expiry, password hashing, audit content and database regressions.
+- Ran migrate(engine_for()) with the child interpreter. Verified schema 2, foreign keys and unchanged counts of 1,038,818 lines, 5,939 customers and 48,368 invoices. AppTest confirmed Create first Admin on the real local database with zero accounts. No test credentials were added to it. git check-ignore confirmed database and journal exclusion.
+- Manual check pending: launch on localhost, set your own first Admin credentials, sign in and create a Staff account under Users and settings. Sign out and verify Staff sees six pages. No push until approved.
+- Viva question: Why check services when a menu is hidden? A direct request can bypass navigation, so each protected operation must verify the current session.
+- Suggested commit: feat(auth): add local Admin setup and role-based Streamlit sessions

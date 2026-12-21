@@ -2,6 +2,8 @@
 
 import streamlit as st
 
+from app.services.auth import Account
+
 # Keep the prototype order. Page labels also serve as stable session values.
 PAGES = {
     "Dashboard": ("dashboard", "10", "Compare sales and customer activity."),
@@ -22,7 +24,7 @@ def select_page(name: str) -> None:
     st.session_state.page = name
 
 
-def navigation(status: str) -> str:
+def navigation(user: Account, status: str) -> str:
     """Render one active page using native keyboard-accessible buttons."""
     current = st.session_state.setdefault("page", "Dashboard")
     st.html("""
@@ -46,20 +48,29 @@ def navigation(status: str) -> str:
         st.caption("Retention and revenue intelligence")
         st.divider()
         for name, (icon, _, _) in PAGES.items():
+            if name not in user.pages:
+                continue
             st.button(
                 name, icon=f":material/{icon}:", width="stretch",
                 type="primary" if current == name else "secondary",
                 on_click=select_page, args=(name,), key=f"nav_{name}",
             )
         st.divider()
-        st.caption("LOCAL PREVIEW")
-        st.caption(status)
+        st.text(f"{user.username} · {user.role}")
+        if user.role == "Admin":
+            st.caption(status)
+        st.button("Sign out", icon=":material/logout:", key="logout", width="stretch")
     return current
 
 
-def dashboard() -> None:
+def dashboard(user: Account) -> None:
     """Never present absent measurements as zero or fabricated sales."""
-    st.caption("Preview only · Sales analytics and sign-in are not available yet.")
+    st.caption("Preview only · Analytics are planned for Step 10.")
+    if user.role == "Staff":
+        for column, label in zip(st.columns(3), ("Units sold", "Low stock", "Expected units")):
+            column.metric(label, "—", border=True)
+        st.info("Quantity summaries will appear when inventory and analytics are ready.")
+        return
     period = st.segmented_control(
         "Period", ["Today", "Week", "Month", "Year"], default="Today",
         selection_mode="single",
@@ -69,8 +80,8 @@ def dashboard() -> None:
         column.metric(label, "—", border=True)
     with st.container(border=True):
         st.markdown(f"**Sales activity · {period or 'All periods'}**")
-        st.info("No sales imported. Metrics will appear after import and analytics setup.")
-        st.caption("Next step · Validate the Online Retail II workbook before importing sales.")
+        st.info("Sales metrics are not connected yet.")
+
     left, right = st.columns(2)
     with left.container(border=True):
         st.markdown("**Customer churn**")
