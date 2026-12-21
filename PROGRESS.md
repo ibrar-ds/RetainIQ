@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/09-Customer-Ledger.txt.
+Next file is Codex-Prompts/10-Dashboard-and-Revenue.txt.
 
 ## GitHub connection before Step 03
 
@@ -22,7 +22,7 @@ Next file is Codex-Prompts/09-Customer-Ledger.txt.
 | 06 | Login and Roles | Done | Passed |
 | 07 | Inventory | Done | Passed |
 | 08 | Checkout and CSV | Done | Passed |
-| 09 | Customer Ledger | Pending | Pending |
+| 09 | Customer Ledger | Done | Passed |
 | 10 | Dashboard and Revenue | Pending | Pending |
 | 11 | Churn Features | Pending | Pending |
 | 12 | Train Churn | Pending | Pending |
@@ -141,3 +141,13 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check: open Sales entry and download the CSV template. Preview a historical file without confirming to avoid writes. Real checkout requires live stock. A full ledger screen follows in Step 09.
 - Viva question: Why lock before checking stock? Concurrent sales must see the balance after the previous writer commits.
 - Suggested commit: feat(sales): add atomic checkout and validated historical CSV imports
+
+## 09 Customer Ledger
+
+- Verified approved Step 08 commit 97e67e3 on GitHub main via git ls-remote and the API. Step 09 publication requires separate approval.
+- Added app/components/customers.py, app/services/customers.py, app/db/004_ledger.sql and tests/test_customers.py. Updated routing, migrations, database and Streamlit tests, README and this tracker. Admin views cover source-specific search, ranking, accounts, bills, payments and blocking. Historical labels are display-only.
+- Applied migrate(engine_for()) twice. Verified schema version 4, foreign keys and unchanged counts for users, customers, items, payments and both invoice tables. The initial workbook view reconciled 48,368 bills to 1,906,806,467 pence with no assumed payments.
+- Ran .\.venv\Scripts\python.exe -m pip check and .\.venv\Scripts\python.exe -m pytest -q --tb=short. All 31 tests passed. Covered partial and full settlement, retries, excess payments, stale balances, audit reasons, blocking, reactivation, Staff denial, refunds, year rollover and leap day. Streamlit AppTest exercised payments and block/unblock on disposable records.
+- Manual check: open Customers and bills, select Workbook and search for 14030 in Customer ledger. Check the display label, country and unknown payments. Browser visual review remains pending.
+- Viva question: Why separate historical and live balances? A sales record alone cannot establish whether a customer still owes money.
+- Suggested commit: feat(ledger): add Admin customer history, settlements and blocking

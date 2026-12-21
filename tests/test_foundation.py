@@ -95,6 +95,22 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             app.main.button[0].click().run()
             app.radio[0].set_value("Historical CSV").run()
             assert app.get("file_uploader") and not app.exception
+        elif page == "Customers and bills":
+            app.radio[0].set_value("Customer ledger").run()
+            assert not app.exception and app.metric[-1].value == "£2.99"
+            next(b for b in app.main.button if b.label == "Record payment").click().run()
+            assert not app.exception and app.success
+            assert app.metric[-1].value == "£0.00"
+            app.radio[0].set_value("All bills").run()
+            assert not app.exception and app.dataframe[0].value.iloc[0]["Status"] == "Paid"
+            app.radio[0].set_value("Customer ledger").run()
+            next(w for w in app.text_input if w.label == "Reason").set_value("Review")
+            next(b for b in app.main.button if b.label == "Block customer").click().run()
+            assert not app.exception and app.info and not app.metric
+            app.radio[0].set_value("Blocked").run()
+            next(w for w in app.text_input if w.label == "Reason").set_value("Cleared")
+            next(b for b in app.main.button if b.label == "Unblock customer").click().run()
+            assert not app.exception and app.info and app.success
         elif page == "Users and settings":
             submit(app, "cashier", other)
             assert app.success

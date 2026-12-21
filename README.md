@@ -63,7 +63,7 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory and Sales entry are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory, Sales entry and the Admin customer ledger are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
 
@@ -86,3 +86,13 @@ Select products, set units, choose the method and enter GBP paid. The default is
 Select Historical CSV and download the header template. Use UTF-8 up to 5 MB. Keep invoice numbers, customer codes and product codes as text. Include invoice, date (YYYY-MM-DD), customer_code, name, phone, location, product, quantity, price and paid. The three contact fields may be empty. Use positive whole units and positive GBP prices. Repeat invoice details and the same nonnegative invoice-level payment on each line. Repeated item lines count separately.
 
 Staff can review counts and errors. Admin can also preview the first ten invoice summaries. Correct every error before confirming. The same invoice number and content are skipped on retry even when row order changes. Conflicting versions stop the entire upload. Only import distinct historical invoices. Matching across workbook, CSV and live sources is not automatic. CSV records are isolated in csv_invoices and csv_items and do not change live inventory or receivables.
+
+## Customers and bills
+
+Sign in as Admin and select a source. Live shop, Workbook and CSV history are separate namespaces. Identical codes across sources do not imply the same customer. Search by code, name or phone in Customer ledger. Missing workbook names display as Customer-14030, for example, and contact details remain unknown. Invoice countries are shown separately from the customer address.
+
+Top customers ranks the five highest positive net purchase amounts, including refunds. This month and This year run through the selected day. Last month covers the complete previous calendar month. All time includes history up to the selected day. Workbook defaults to 9 December 2011. Live and CSV default to the local calendar date. Anonymous invoices appear in All bills but have no account or ranking.
+
+Use All bills to filter by invoice number and status. Select a bill to inspect sale-time line prices. Only live invoices accept additional payments. Enter the amount and method, then select Record payment. Repeated submission of the same payment request is idempotent. A new submission is a new payment. Excess payments and stale balances are rejected. Historical CSV paid amounts are snapshots. Workbook payments and balances display as Unknown.
+
+Block or unblock with a required reason. Blocked accounts appear only under Blocked. Blocking prevents new checkout against that live account and hides the account from the ledger and rankings. Unblocking restores access to the preserved history. No records are deleted.
