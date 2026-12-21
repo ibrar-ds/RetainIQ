@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 from sqlalchemy.engine import Engine
 
+from app.components import inventory
 from app.components.shell import dashboard, navigation, preview
 from app.config import workbook_path
 from app.db import database
@@ -88,6 +89,8 @@ def main() -> None:
     st.title(page)
     if page == "Dashboard":
         dashboard(user)
+    elif page == "Inventory":
+        inventory.render(engine, token, user.role == "Admin")
     elif page == "Users and settings":
         account_form(engine, staff=True)
         st.caption("More settings are planned for Step 17.")

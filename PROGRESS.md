@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/07-Inventory.txt.
+Next file is Codex-Prompts/08-Checkout-and-CSV.txt.
 
 ## GitHub connection before Step 03
 
@@ -20,7 +20,7 @@ Next file is Codex-Prompts/07-Inventory.txt.
 | 04 | Workbook and EDA | Done | Passed |
 | 05 | Database and Import | Done | Passed |
 | 06 | Login and Roles | Done | Passed |
-| 07 | Inventory | Pending | Pending |
+| 07 | Inventory | Done | Passed |
 | 08 | Checkout and CSV | Pending | Pending |
 | 09 | Customer Ledger | Pending | Pending |
 | 10 | Dashboard and Revenue | Pending | Pending |
@@ -122,3 +122,12 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check pending: launch on localhost, set your own first Admin credentials, sign in and create a Staff account under Users and settings. Sign out and verify Staff sees six pages. No push until approved.
 - Viva question: Why check services when a menu is hidden? A direct request can bypass navigation, so each protected operation must verify the current session.
 - Suggested commit: feat(auth): add local Admin setup and role-based Streamlit sessions
+
+## 07 Inventory
+
+- Verified the approved Step 06 commit 5ae0967 on origin/main. Step 07 requires separate push approval.
+- Added app/services/inventory.py, app/components/inventory.py and tests/test_inventory.py. Updated app/main.py, tests/test_foundation.py, README and this tracker. FR-03 to FR-05 cover live products, optional Admin cost, search and filters, stock alerts, editing and deactivation. Adjustments require a reason and reconcile within the write transaction.
+- Ran .\.venv\Scripts\python.exe -m pip check and .\.venv\Scripts\python.exe -m pytest -q --tb=short. No dependency issues. All 21 tests passed including Streamlit creation and adjustment, Staff cost isolation, duplicate codes, invalid inputs, status boundaries, ledger reconciliation and rollback. Tests used isolated SQLite files.
+- Read-only SQLite inspection found 4,932 historical products, no live items and no movements. No demo values imported. Manual check: refresh Inventory, add an actual item and compare opening quantity with its ledger. Browser visual review and checkout enforcement for inactive items remain pending.
+- Viva question: Why record deltas? Their sum independently verifies the current balance and preserves who changed stock and why.
+- Suggested commit: feat(inventory): manage live products and reconcile stock movements

@@ -1,0 +1,190 @@
+"""Authorized live inventory operations. Historical products never enter this ledger."""
+
+from contextlib import contextmanager
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from sqlalchemy.engine import Engine
+
+from app.services import auth
+
+STATUSES = ("Normal", "Low", "Critical", "Inactive")
+OPTIONAL = ("brand", "barcode", "shelf", "supplier", "notes", "expiry")
+MAX_UNITS = 1_000_000_000
+
+
+@contextmanager
+def _access(engine: Engine, token: str, *, write=False, cost=False):
+    """Check the session and perform the operation in one SQLite transaction."""
+    with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE" if write else "BEGIN")
+        actor = auth._account(conn, token)
+        if actor and "Inventory" in actor.pages and (not cost or actor.role == "Admin"):
+            yield conn, actor
+            return
+        auth._event(conn, "access_denied", actor.id if actor else None, "Inventory")
+    raise PermissionError("Inventory access denied.")
+
+
+def _text(value, field, required=False, limit=100):
+    if not isinstance(value, str) or len(value) > limit or "\x00" in value:
+        raise ValueError(f"Invalid {field}. Maximum length is {limit}.")
+    value = value.strip()
+    if required and not value:
+        raise ValueError(f"Enter {field}.")
+    return value
+
+
+def _integer(value, field, minimum=0):
+    if type(value) is not int or not minimum <= value <= MAX_UNITS:
+        raise ValueError(f"Enter a whole number from {minimum} to {MAX_UNITS} for {field}.")
+    return value
+
+
+def _pence(value, minimum):
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        raise ValueError("Enter a valid GBP price.") from None
+    if (not amount.is_finite() or not minimum <= amount <= 10_000_000
+            or amount.as_tuple().exponent < -2):
+        raise ValueError(f"Enter a GBP price from {minimum} to 10000000 with up to two decimals.")
+    return int(amount * 100)
+
+
+def _product(conn, product_id):
+    row = conn.exec_driver_sql(
+        "SELECT id,stock,active FROM products WHERE source='live' AND id=?",
+        (_integer(product_id, "product ID", 1),),
+    ).first()
+    if not row:
+        raise ValueError("Live product not found.")
+    return row
+
+
+def _reconcile(conn, product_id, stock):
+    total = conn.exec_driver_sql(
+        "SELECT coalesce(sum(delta),0) FROM stock_movements WHERE product_id=?", (product_id,)
+    ).scalar_one()
+    if total != stock:
+        raise ValueError("Stock and movement history disagree. Review the ledger before continuing.")
+
+
+def _movement(conn, actor, product_id, delta, reason):
+    item = _product(conn, product_id)
+    if not item.active:
+        raise ValueError("This product is inactive.")
+    balance = item.stock + delta
+    if not 0 <= balance <= MAX_UNITS:
+        raise ValueError("Adjustment would make stock negative or exceed the stock limit.")
+    conn.exec_driver_sql("UPDATE products SET stock=? WHERE id=?", (balance, product_id))
+    conn.exec_driver_sql("""
+        INSERT INTO stock_movements(product_id,user_id,delta,reason) VALUES (?,?,?,?)
+    """, (product_id, actor.id, delta, reason))
+    _reconcile(conn, product_id, balance)
+    auth._event(conn, "stock_adjusted", actor.id, f"product={product_id} delta={delta}")
+    return balance
+
+
+def save(engine: Engine, token: str, fields: dict, product_id: int | None = None) -> int:
+    """Create or replace descriptive fields. Only creation accepts opening stock."""
+    with _access(engine, token, write=True, cost="cost" in fields or "cost_pence" in fields) as (conn, actor):
+        allowed = {"name", "category", "unit", "selling", "cost", "reorder_level", "lead_days", *OPTIONAL}
+        if product_id is None:
+            allowed.update(("code", "opening"))
+        if fields.keys() - allowed:
+            raise ValueError("Unexpected product field. Use stock adjustments to change quantity.")
+        values = {key: _text(fields.get(key), key, True) for key in ("name", "unit")}
+        for key in OPTIONAL:
+            values[key] = _text(fields.get(key, ""), key, limit=1000 if key == "notes" else 100) or None
+        if values["expiry"]:
+            values["expiry"] = date.fromisoformat(values["expiry"]).isoformat()
+        values["selling_pence"] = _pence(fields.get("selling"), Decimal("0.01"))
+        if "cost" in fields:
+            values["cost_pence"] = None if fields["cost"] is None else _pence(fields["cost"], 0)
+        for key in ("reorder_level", "lead_days"):
+            values[key] = _integer(fields.get(key), key)
+        category = _text(fields.get("category"), "category", True)
+        conn.exec_driver_sql("INSERT INTO categories(name) VALUES (?) ON CONFLICT DO NOTHING", (category,))
+        values["category_id"] = conn.exec_driver_sql(
+            "SELECT id FROM categories WHERE name=?", (category,)
+        ).scalar_one()
+        # Column names below come exclusively from the fixed field lists above.
+        if product_id is None:
+            code = _text(fields.get("code"), "item code", True, 48).upper()
+            if conn.exec_driver_sql(
+                "SELECT 1 FROM products WHERE source='live' AND code=? COLLATE NOCASE", (code,)
+            ).first():
+                raise ValueError("Item code already exists, including inactive items.")
+            opening = _integer(fields.get("opening"), "opening stock")
+            values.update(source="live", code=code, stock=0)
+            columns = ",".join(values)
+            placeholders = ",".join("?" for _ in values)
+            product_id = conn.exec_driver_sql(
+                f"INSERT INTO products ({columns}) VALUES ({placeholders})", tuple(values.values())
+            ).lastrowid
+            action = "product_created"
+            if opening:
+                _movement(conn, actor, product_id, opening, "Opening stock")
+        else:
+            if not _product(conn, product_id).active:
+                raise ValueError("This product is inactive.")
+            assignments = ",".join(f"{key}=?" for key in values)
+            conn.exec_driver_sql(f"UPDATE products SET {assignments} WHERE id=?",
+                                 (*values.values(), product_id))
+            action = "product_edited"
+        auth._event(conn, action, actor.id, f"product={product_id}")
+        return product_id
+
+
+def adjust(engine: Engine, token: str, product_id: int, delta: int, reason: str) -> int:
+    """Post a signed adjustment with a mandatory explanation."""
+    with _access(engine, token, write=True) as (conn, actor):
+        if not _integer(delta, "change", -MAX_UNITS):
+            raise ValueError("Enter a nonzero change.")
+        return _movement(conn, actor, product_id, delta, _text(reason, "a reason", True, 250))
+
+
+def deactivate(engine: Engine, token: str, product_id: int) -> None:
+    """Retain the product, its balance and all past references."""
+    with _access(engine, token, write=True) as (conn, actor):
+        if not _product(conn, product_id).active:
+            raise ValueError("Already inactive.")
+        conn.exec_driver_sql("UPDATE products SET active=0 WHERE id=?", (product_id,))
+        auth._event(conn, "product_deactivated", actor.id, f"product={product_id}")
+
+
+def ledger(engine: Engine, token: str, product_id: int) -> list[dict]:
+    with _access(engine, token) as (conn, _):
+        item = _product(conn, product_id)
+        _reconcile(conn, product_id, item.stock)
+        rows = conn.exec_driver_sql("""
+            SELECT m.recorded_at AS utc, u.username, m.reason, m.delta,
+                   sum(m.delta) OVER (ORDER BY m.id) AS balance
+            FROM stock_movements m LEFT JOIN users u ON u.id=m.user_id
+            WHERE m.product_id=? ORDER BY m.id DESC
+        """, (product_id,))
+        return [dict(row) for row in rows.mappings()]
+
+
+def catalogue(engine: Engine, token: str, query="", category="", status="") -> list[dict]:
+    """Search live items with literal substrings and role-specific SQL projections."""
+    with _access(engine, token) as (conn, actor):
+        query = _text(query, "search", limit=120).casefold()
+        category = _text(category, "category")
+        if status and status not in STATUSES:
+            raise ValueError("Unknown stock status.")
+        cost = ",p.cost_pence" if actor.role == "Admin" else ""
+        rows = conn.exec_driver_sql(f"""
+            SELECT p.id,p.code,p.name,c.name AS category,p.brand,p.barcode,p.unit,
+                   p.selling_pence,p.stock,p.reorder_level,p.lead_days,p.shelf,
+                   p.supplier,p.expiry,p.notes,p.active{cost},
+                   CASE WHEN p.active=0 THEN 'Inactive' WHEN p.stock=0 THEN 'Critical'
+                        WHEN p.stock<=p.reorder_level THEN 'Low' ELSE 'Normal' END AS status
+            FROM products p LEFT JOIN categories c ON c.id=p.category_id
+            WHERE p.source='live' ORDER BY p.code
+        """)
+        return [dict(r) for r in rows.mappings()
+                if (not category or r.category == category)
+                and (not status or r.status == status)
+                and any(query in (v or "").casefold() for v in (r.code, r.name, r.barcode))]

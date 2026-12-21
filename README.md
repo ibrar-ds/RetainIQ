@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Sign-in and Staff creation work locally. Live transactions and predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. Historical import runs separately from the UI. Sign-in and Staff creation work locally. Inventory changes are live. Checkout and predictions are pending. Keep this preview on localhost.
 
 ## Quick start
 
@@ -49,7 +49,7 @@ Use the Python 3.11 environment with requirements-dev.txt installed. Complete th
 .\.venv\Scripts\python.exe -m app.db.import_history
 ```
 
-The command migrates data/retainiq.sqlite3 and imports included lines from the two Step 04 Parquet partitions. A second run of the same snapshot should report zero added lines. The Streamlit preview does not yet query the database. Keep the SQLite file and any journals private.
+The command migrates data/retainiq.sqlite3 and imports included lines from the two Step 04 Parquet partitions. A second run of the same snapshot should report zero added lines. The Inventory page uses live products only. Keep the SQLite file and any journals private.
 
 ### Database rules
 
@@ -63,6 +63,14 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. These business pages remain previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory is live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
+
+## Live inventory
+
+Open Inventory and expand Add item. Use a unique item code, name, category and unit. Enter the GBP selling price, a physical opening count, reorder level and lead time in days. Supplier and contact share a text field. Cost is optional and accessible only to Admin. Staff edits preserve existing cost. Keep sensitive cost details out of shared notes.
+
+Both roles can search by code, name or barcode, filter by category and status, and select an item to edit, adjust or deactivate. Zero units are Critical. Positive quantities up to and including the reorder level are Low. Higher quantities are Normal. Deactivation removes the item from active counts and preserves history and its code.
+
+Use Adjust stock for signed changes and explain each change. The balance, movement and audit event commit together. The running balance must match the sum of deltas. Zero opening stock requires no movement. Stock history timestamps are UTC. Historical items and simulated estimates never populate live stock.

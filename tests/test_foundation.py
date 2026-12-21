@@ -68,7 +68,20 @@ def test_navigation_without_data(tmp_path, monkeypatch):
         app.button(key=f"nav_{page}").click().run()
         assert not app.exception
         assert app.title[0].value == page
-        if page == "Users and settings":
+        if page == "Inventory":
+            assert "No live products" in app.info[0].value
+            assert any("Cost price" in widget.label for widget in app.text_input)
+            for label, value in [("Item code *", "A1"), ("Item name *", "Bag"),
+                                 ("Category *", "Travel"), ("Selling price (£) *", "12.99")]:
+                next(w for w in app.text_input if w.label == label).set_value(value)
+            next(b for b in app.main.button if b.label == "Save item").click().run()
+            assert not app.exception and app.success
+            assert app.dataframe[0].value.iloc[0]["Status"] == "Critical"
+            next(w for w in app.number_input if w.label == "Quantity change").set_value(7)
+            next(w for w in app.text_input if w.label == "Reason").set_value("Received")
+            next(b for b in app.main.button if b.label == "Apply adjustment").click().run()
+            assert not app.exception and app.dataframe[0].value.iloc[0]["Stock"] == 7
+        elif page == "Users and settings":
             submit(app, "cashier", other)
             assert app.success
         else:
@@ -82,6 +95,10 @@ def test_navigation_without_data(tmp_path, monkeypatch):
     assert [c.value for c in staff.sidebar.caption] == ["Retention and revenue intelligence"]
     app.run()
     assert app.metric[0].label == "Revenue"
+    staff.button(key="nav_Inventory").click().run()
+    assert not staff.exception
+    assert not any("Cost price" in widget.label for widget in staff.text_input)
+    assert "Cost (£)" not in staff.dataframe[0].value.columns
     staff.session_state["page"] = "Revenue"
     staff.run()
     assert not staff.exception and not staff.metric and not staff.sidebar.button
