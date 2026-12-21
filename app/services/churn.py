@@ -7,7 +7,7 @@ from statistics import fmean
 
 from app.config import ROOT
 from app.services import auth
-from app.services.analytics import DEMO_DATE
+from app.services.admin import _read, preferences
 
 MODELS = ROOT / "models" / "churn" / "h90"
 SOURCES = {"retail_ii": "Workbook", "live": "Live shop"}
@@ -26,14 +26,15 @@ def exposure(probability: float, pence: int) -> int:
     return int((Decimal(str(probability)) * pence).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def _day(source: str) -> date:
+def _day(source: str, config) -> date:
     if source not in SOURCES:
         raise ValueError("Unknown source.")
-    return DEMO_DATE if source == "retail_ii" else date.today()
+    return config["app_date"] if source == "retail_ii" else date.today()
 
 
-def _model():
-    runs = [p.parent for p in MODELS.glob("*/report.json") if p.parent.name.endswith("Z")]
+def _model(horizon):
+    root = MODELS if horizon == 90 else MODELS.parent / f"h{horizon}"
+    runs = [p.parent for p in root.glob("*/report.json") if p.parent.name.endswith("Z")]
     return max(runs, default=None)
 
 
@@ -65,18 +66,20 @@ def _save(conn, source, state):
                          ("churn:" + source, json.dumps(state)))
 
 
-def _store(engine, token, source, day, folder, stamp, scores):
+def _store(engine, token, source, day, folder, stamp, scores, horizon):
     with engine.begin() as conn:
         run = conn.exec_driver_sql
         run("BEGIN IMMEDIATE")
         actor = auth._account(conn, token)
         if not actor or actor.role != "Admin":
             raise PermissionError("Access denied.")
-        if stamp != _stamp(conn, source, folder) or folder != _model() or day != _day(source):
+        config = _read(run)
+        if (stamp != _stamp(conn, source, folder) or horizon != config["horizon"]
+                or folder != _model(horizon) or day != _day(source, config)):
             raise ValueError("Data changed during refresh.")
         run("""INSERT OR IGNORE INTO model_versions(task,version,metadata_json)
                VALUES ('churn',?,?)""", (folder.name, json.dumps(
-                   dict(horizon=90, model="logistic", units="log odds", baseline="training mean"))))
+                   dict(horizon=horizon, model="logistic", units="log odds", baseline="training mean"))))
         model_id = run("SELECT id FROM model_versions WHERE task='churn' AND version=?",
                        (folder.name,)).scalar_one()
         rows = []
@@ -90,7 +93,7 @@ def _store(engine, token, source, day, folder, stamp, scores):
         if rows:
             run("""INSERT INTO predictions(customer_id,model_id,cutoff,probability,explanation,
                    exposure_pence) VALUES (?,?,?,?,?,?)""", rows)
-        state = dict(version=folder.name, cutoff=day.isoformat(), stamp=stamp,
+        state = dict(horizon=horizon, version=folder.name, cutoff=day.isoformat(), stamp=stamp,
                      refreshed=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         _save(conn, source, state)
         auth._event(conn, "churn_refresh", actor.id, f"{source} {folder.name} rows={len(rows)}")
@@ -99,16 +102,17 @@ def _store(engine, token, source, day, folder, stamp, scores):
 
 def refresh(engine, token, source: str) -> int:
     actor = auth.require(engine, token, "Churn risk")
-    day = _day(source)
+    config = preferences(engine, token)
+    day, horizon = _day(source, config), config["horizon"]
     try:
-        folder = _model()
+        folder = _model(horizon)
         if not folder or not (folder / "pipeline.joblib").is_file():
             raise FileNotFoundError
         with engine.connect() as conn:
             stamp = _stamp(conn, source, folder)
         from app.ml.churn_score import score
-        scores = score(engine, source, day, folder)
-        return _store(engine, token, source, day, folder, stamp, scores)
+        scores = score(engine, source, day, folder, horizon)
+        return _store(engine, token, source, day, folder, stamp, scores, horizon)
     except PermissionError:
         raise
     except Exception as exc:
@@ -122,12 +126,14 @@ def refresh(engine, token, source: str) -> int:
 
 def snapshot(engine, token, source: str):
     auth.require(engine, token, "Churn risk")
-    day, folder = _day(source), _model()
+    config = preferences(engine, token)
+    day, folder = _day(source, config), _model(config["horizon"])
     ready = bool(folder and (folder / "pipeline.joblib").is_file())
     with engine.connect() as conn:
         state = _state(conn, source)
         stale = bool(state.get("version") and (
-            state.get("failed") or not ready or state["version"] != folder.name
+            state.get("failed") or state.get("horizon", 90) != config["horizon"]
+            or not ready or state["version"] != folder.name
             or state["cutoff"] != day.isoformat() or state["stamp"] != _stamp(conn, source, folder)))
         records = conn.exec_driver_sql("""
             SELECT c.code,c.name,c.phone,p.probability,p.exposure_pence,p.explanation
@@ -141,7 +147,7 @@ def snapshot(engine, token, source: str):
                      **json.loads(r.explanation)) for r in records]
     importance = {key: fmean(abs(r["shap"][key]) for r in rows)
                   for key in rows[0]["shap"]} if rows else {}
-    return dict(state=state, ready=ready, stale=stale, rows=rows, importance=importance)
+    return dict(state=state, horizon=config["horizon"], day=day, ready=ready, stale=stale, rows=rows, importance=importance)
 
 
 def matches(rows, query: str, level: str):

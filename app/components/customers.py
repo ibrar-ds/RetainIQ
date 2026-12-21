@@ -4,6 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 import streamlit as st
+from app.services.admin import preferences
 
 from app.components.sales import money
 from app.services import customers as ledger
@@ -29,7 +30,7 @@ def _ranking(engine, token, source):
     a, b = st.columns([3, 1])
     period = a.radio("Top five by net purchases", ledger.PERIODS,
                      horizontal=True, key=f"period_{source}")
-    today = date(2011, 12, 9) if source == "retail_ii" else date.today()
+    today = preferences(engine, token)["app_date"] if source == "retail_ii" else date.today()
     cutoff = b.date_input("Through", today, min_value=date(1900, 1, 1),
                           max_value=date.today() if date.today() > today else today,
                           key=f"cutoff_{source}")

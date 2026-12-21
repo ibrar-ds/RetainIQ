@@ -4,6 +4,7 @@ from datetime import date, datetime, timezone
 
 import plotly.graph_objects as go
 import streamlit as st
+from app.services.admin import preferences
 
 from app.services import analytics as stats
 
@@ -77,7 +78,7 @@ def render(engine, token, page):
     a, b, c = st.columns([1, 1, 1])
     source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get)
     today = datetime.now(timezone.utc).date()
-    day = b.date_input("App date", stats.DEMO_DATE if source == "retail_ii" else today,
+    day = b.date_input("App date", preferences(engine, token)["app_date"] if source == "retail_ii" else today,
                        min_value=date(1900, 1, 1), max_value=today, key=f"day_{page}_{source}")
     categories = stats.categories(engine, token, source)
     category = c.selectbox("Category", categories, index=None, placeholder="All categories",

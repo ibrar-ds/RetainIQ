@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. Dashboard and Revenue read SQLite directly. The workbook import runs separately from the UI. Sign-in and Staff creation work locally. Inventory and checkout changes are live. Predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The app supports eleven pages. It checks whether a workbook exists without opening it. Dashboard and Revenue read SQLite directly. The workbook import runs separately from the UI. Sign-in and Staff creation work locally. Inventory and checkout changes are live. Predictions use offline models. Keep the app on localhost.
 
 ## Quick start
 
@@ -63,7 +63,7 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Admins can access all eleven pages. User editing is planned.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Admins can access all eleven pages. Role, password and activation changes end the affected sessions.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
 
@@ -137,3 +137,15 @@ Open Inventory insights for stock cover, reorder suggestions, fast movers and in
 ## Reports
 
 Admin can preview and download six reports in Excel or CSV. See [report filters and file handling](docs/REPORTS.md).
+
+## Users and settings
+
+An Admin can create a Staff account, promote it to Admin, reset passwords and disable access. Keep at least one active Admin. Review audit history in Activity. Preferences persist in SQLite. The low-stock limit and supplier lead time prefill new products and preserve existing product overrides.
+
+The workbook app date controls historical analysis defaults and prediction cutoffs. Live shop records keep their actual dates. Changing the churn horizon requires a compatible trained logistic model for that horizon. Short histories may prevent training. A stale estimate keeps its original prediction window. Rebuild workbook forecasts after changing the date.
+
+Use Backup to download a consistent SQLite snapshot. Keep this unencrypted file private. See [backup and restore](docs/RESTORE.md) before switching databases.
+
+## Help Center
+
+Both roles have access to the guide, FAQ, About us and Contact. Messages are stored locally and appear under Users and settings in the Admin inbox. The app sends no email.

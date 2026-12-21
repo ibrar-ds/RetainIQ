@@ -6,6 +6,7 @@ import streamlit as st
 from sqlalchemy.engine import Engine
 
 from app.services import inventory as inv
+from app.services.admin import preferences
 
 
 def _done(message: str) -> None:
@@ -21,6 +22,7 @@ def _price(pence):
 def _form(engine, token, admin, item=None):
     """Use a separate form per product so edits cannot carry over between items."""
     row = item or {}
+    defaults = preferences(engine, token)
     product_id = row.get("id")
     revision = st.session_state.get("inventory_revision", 0)
     with st.form(f"product_{product_id}_{revision}"):
@@ -45,9 +47,9 @@ def _form(engine, token, admin, item=None):
         else:
             c.metric("Current stock", row["stock"])
         fields["reorder_level"] = a.number_input("Reorder level *", 0, inv.MAX_UNITS,
-                                                 row.get("reorder_level", 0))
+                                                 row.get("reorder_level", defaults["low_stock"]))
         fields["lead_days"] = b.number_input("Lead time (days) *", 0, inv.MAX_UNITS,
-                                             row.get("lead_days", 0))
+                                             row.get("lead_days", defaults["lead_days"]))
         fields["shelf"] = c.text_input("Shelf / location", row.get("shelf") or "")
         st.markdown("**Supplier and extra details**")
         a, b = st.columns(2)

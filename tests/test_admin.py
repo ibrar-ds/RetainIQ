@@ -1,0 +1,138 @@
+"""Admin operations and restore tests use disposable SQLite files."""
+
+from datetime import date
+import json
+import secrets
+import sqlite3
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from app.db.database import engine_for, migrate
+from app.services import admin, auth, churn, forecast, inventory, sales
+
+
+@pytest.fixture
+def shop(tmp_path):
+    db = engine_for(tmp_path / "shop.sqlite3")
+    migrate(db)
+    secret = secrets.token_urlsafe()
+    auth.create_admin(db, "Owner", secret)
+    owner = auth.login(db, "Owner", secret)
+    auth.create_staff(db, owner, "Clerk", secret)
+    staff = auth.login(db, "Clerk", secret)
+    yield db, owner, staff, secret
+    db.dispose()
+
+
+def test_admin(shop):
+    db, owner, staff, secret = shop
+    users = admin.overview(db, owner)["users"]
+    assert all("password_hash" not in row for row in users)
+    for action in (lambda: admin.overview(db, staff), lambda: admin.backup(db, staff),
+                   lambda: admin.save(db, staff, **admin.DEFAULTS),
+                   lambda: admin.update_user(db, staff, 2, "Admin", True)):
+        with pytest.raises(PermissionError):
+            action()
+    for role, active in [("Admin", False), ("Staff", True)]:
+        with pytest.raises(ValueError, match="active Admin"):
+            admin.update_user(db, owner, 1, role, active)
+    admin.update_user(db, owner, 2, "Admin", True)
+    with pytest.raises(PermissionError):
+        admin.overview(db, staff)
+    second = auth.login(db, "Clerk", secret)
+    admin.update_user(db, second, 1, "Staff", False)
+    assert auth.login(db, "Owner", secret) is None
+    fresh = secrets.token_urlsafe()
+    admin.update_user(db, second, 1, "Staff", True, fresh)
+    assert auth.login(db, "Owner", secret) is None
+    assert auth.login(db, "Owner", fresh)
+    assert fresh not in str(admin.overview(db, second))
+
+
+def test_preferences_and_freshness(shop, tmp_path, monkeypatch):
+    db, owner, staff, _ = shop
+    for key, value in [("lead_days", -1), ("low_stock", 1.5), ("horizon", 0),
+                       ("horizon", True), ("app_date", date(2020, 1, 1))]:
+        with pytest.raises(ValueError):
+            admin.save(db, owner, **{**admin.DEFAULTS, key: value})
+    assert admin.preferences(db, staff) == admin.DEFAULTS
+    monkeypatch.setattr(churn, "MODELS", tmp_path / "models" / "h90")
+    folder = churn.MODELS / "exampleZ"
+    folder.mkdir(parents=True)
+    for file in ("report.json", "pipeline.joblib"):
+        (folder / file).touch()
+    with db.begin() as conn:
+        run = conn.exec_driver_sql
+        meta = dict(cutoff="2011-12-09", latest=None)
+        assert forecast._current(run, "retail_ii", meta)
+        state = dict(cutoff=meta["cutoff"], version=folder.name,
+                     stamp=churn._stamp(conn, "retail_ii", folder))
+        run("INSERT INTO settings VALUES ('churn:retail_ii',?)", (json.dumps(state),))
+    assert not churn.snapshot(db, owner, "retail_ii")["stale"]
+    admin.save(db, owner, **dict(admin.DEFAULTS, horizon=60))
+    snapshot = churn.snapshot(db, owner, "retail_ii")
+    assert snapshot["stale"] and not snapshot["ready"]
+    settings = dict(horizon=90, low_stock=12, lead_days=3, app_date=date(2011, 12, 8))
+    admin.save(db, owner, **settings)
+    assert churn.snapshot(db, owner, "retail_ii")["stale"]
+    db.dispose()
+    reopened = engine_for(tmp_path / "shop.sqlite3")
+    assert admin.preferences(reopened, owner) == settings
+    with reopened.connect() as conn:
+        assert not forecast._current(conn.exec_driver_sql, "retail_ii", meta)
+    reopened.dispose()
+
+
+def test_restore(shop, tmp_path):
+    db, owner, staff, _ = shop
+    pid = inventory.save(db, owner, dict(code="001", name="Bag", category="Travel",
+        unit="piece", opening=20, selling="10", reorder_level=1, lead_days=1))
+    sales.checkout(db, staff, "sale", "001", [(pid, 3, 1000)], "10", "Cash",
+                   dict(name="Buyer", phone="0123456789", location="City"))
+    query = """SELECT (SELECT sum(stock) FROM products), (SELECT sum(amount_pence) FROM items),
+               (SELECT sum(amount_pence) FROM payments), (SELECT sum(balance_pence) FROM receivables),
+               (SELECT count(*) FROM invoices)"""
+    with db.connect() as conn:
+        totals = tuple(conn.exec_driver_sql(query).one())
+    assert totals == (17, 3000, 1000, 2000, 1)
+    restored = tmp_path / "restored.sqlite3"
+    restored.write_bytes(admin.backup(db, owner))
+    copy = sqlite3.connect(restored.as_uri()+"?mode=ro", uri=True)
+    try:
+        assert copy.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not copy.execute("PRAGMA foreign_key_check").fetchall()
+        assert copy.execute(query).fetchone() == totals
+        assert copy.execute("SELECT count(*) FROM sessions").fetchone() == (0,)
+    finally:
+        copy.close()
+    assert auth.require(db, staff, "Dashboard").role == "Staff"
+    assert admin.overview(db, owner)["events"][0]["Action"] == "backup_created"
+
+
+def test_help(shop):
+    db, owner, staff, _ = shop
+    for fields in [("bad", "Subject", "Hello"), ("a@x.test", " ", "Hello"),
+                   ("a@x.test", "Subject", ""), ("a@x.test", "S", "x"*2001)]:
+        with pytest.raises(ValueError):
+            admin.contact(db, staff, *fields)
+    with pytest.raises(PermissionError):
+        admin.contact(db, "invalid", "a@x.test", "Subject", "Hello")
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.administration import help_center
+help_center(st.session_state.engine, st.session_state.token)
+""")
+    app.session_state["engine"] = db
+    app.session_state["token"] = staff
+    app.run()
+    app.button[0].click().run()
+    assert app.error and not admin.overview(db, owner)["messages"]
+    app.text_input[0].set_value("a@x.test")
+    app.text_input[1].set_value("Question")
+    app.text_area[0].set_value("Private example")
+    app.button[0].click().run()
+    assert "No email" in app.success[0].value
+    view = admin.overview(db, owner)
+    assert view["messages"][0]["Message"] == "Private example"
+    assert "Private example" not in str(view["events"])

@@ -2,11 +2,11 @@
 
 Open Churn risk as Admin. Select Workbook and press Refresh scores. Search for 14030 and open the explanation. Switch to Live shop to review current customers separately. Only identified, unblocked customers with a qualifying purchase are eligible. Historical CSV uploads lack the customer foreign keys used for predictions and are excluded.
 
-The Workbook uses the two Step 04 partitions, the imported SQLite customer codes and the demo date of 9 December 2011. Observations stop at 12:50. Live shop uses local today and recorded sale lines. Historical validation does not establish live accuracy.
+The Workbook uses the two Step 04 partitions, the imported SQLite customer codes and the selected workbook date, initially 9 December 2011. Observations stop at 12:50. Live shop uses local today and recorded sale lines. Historical validation does not establish live accuracy.
 
 ## Refresh and privacy
 
-Install requirements-ml.txt for refresh and keep the trusted Step 12 run under models/churn/h90. Only use files produced locally by the training command. Joblib files can execute code when loaded. Never replace them with downloads or customer uploads. Refresh reads the latest completed run and checks its metadata. This implementation supports the selected standardized logistic pipeline for a 90-day horizon. A different model requires a matching explainer.
+Install requirements-ml.txt for refresh and keep the trusted Step 12 run under models/churn/h90. Only use files produced locally by the training command. Joblib files can execute code when loaded. Never replace them with downloads or customer uploads. Refresh reads the latest completed run and checks its metadata. This implementation supports the selected standardized logistic pipeline for a matching horizon, defaulting to 90 days. Other horizons use the corresponding hN training folder. The scoring date must follow the final training label window. A different model requires a matching explainer.
 
 Refresh writes the model version, cutoff, probability, exposure and explanation atomically. A repeated refresh replaces just that source, version and date. Reads recheck permissions and current block status. Search, filtering and navigation read saved outputs. No fitting occurs here.
 

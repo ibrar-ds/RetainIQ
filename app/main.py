@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 from sqlalchemy.engine import Engine
 
-from app.components import analytics, churn, customers, forecast, insights, inventory, reports, sales
+from app.components import administration, analytics, churn, customers, forecast, insights, inventory, reports, sales
 from app.components.shell import navigation, preview
 from app.config import workbook_path
 from app.db import database
@@ -14,7 +14,7 @@ from app.services.workspace import workbook_status
 
 
 @st.cache_resource
-def connect(path: Path) -> Engine:
+def connect(path: Path, schema_version: int) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = database.engine_for(path)
     database.migrate(engine)
@@ -63,7 +63,7 @@ def account_form(engine: Engine, *, staff: bool = False) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="RetainIQ", page_icon="📈", layout="wide")
-    engine = connect(database.DATABASE)
+    engine = connect(database.DATABASE, len(database.MIGRATIONS))
     token = st.session_state.get("token")
     if not token:
         with st.columns([1, 2, 1])[1]:
@@ -71,6 +71,8 @@ def main() -> None:
             st.caption("Retention and revenue intelligence")
             if st.session_state.pop("created", False):
                 st.success("Admin account created. Sign in to continue.")
+            if st.session_state.pop("account_changed", False):
+                st.info("Account updated. Sign in again.")
             account_form(engine)
         return
     if st.session_state.get("logout"):
@@ -107,9 +109,10 @@ def main() -> None:
     elif page == "Customers and bills":
         customers.render(engine, token)
     elif page == "Users and settings":
-        account_form(engine, staff=True)
-        st.caption("More settings are planned for Step 17.")
+        administration.render(engine, token, account_form)
         st.button("Back to dashboard", on_click=st.session_state.update, args=({"page": "Dashboard"},))
+    elif page == "Help Center":
+        administration.help_center(engine, token)
     else:
         preview(page)
 

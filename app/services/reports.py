@@ -19,7 +19,7 @@ HEADERS = {
     "Unpaid bills": BILLS,
     "Inventory": ("Product code", "Product", "Category", "Unit", "Stock", "Reorder level",
                   "Lead days", "Selling GBP", "Cost GBP", "Active"),
-    "Churn": ("Cutoff", "Version", "Stale", "Customer code", "Customer", "Probability",
+    "Churn": ("Cutoff", "Version", "Stale", "Horizon days", "Customer code", "Customer", "Probability",
               "Risk band", "12-month spend GBP", "Exposure GBP"),
     "Forecast": ("Target date", "Cutoff", "Version", "Stale", "Target", "Product code",
                  "Product", "Method", "Estimated units", "Estimated sales GBP"),
@@ -80,7 +80,7 @@ def _records(engine, token, f):
         state = data["state"]
         for row in data["rows"]:
             if low <= state["cutoff"] <= high and (not f.code or f.code == row["code"]):
-                yield (state["cutoff"], state["version"], data["stale"], row["code"],
+                yield (state["cutoff"], state["version"], data["stale"], state.get("horizon", 90), row["code"],
                        row["name"], row["probability"], row["band"], _gbp(row["spend"]),
                        _gbp(row["exposure"]))
         return

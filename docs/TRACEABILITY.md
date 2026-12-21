@@ -67,3 +67,7 @@ app/services/insights.py and app/components/insights.py provide role-specific pl
 ## FR-17 delivered
 
 app/components/reports.py and app/services/reports.py provide Admin previews and deferred downloads. tests/test_reports.py reopens the six exports in both formats and checks identifiers, amounts, text safety, role restrictions and expired access after logout. tests/test_foundation.py verifies navigation and download controls.
+
+## FR-18 and FR-19 delivered
+
+app/services/admin.py enforces account management, settings, backup and contact permissions. app/components/administration.py provides the Admin console and Help Center. tests/test_admin.py verifies restart persistence, last Admin protection, invalid inputs, revoked sessions, freshness, isolated backup restoration and local contact validation. tests/test_foundation.py covers page navigation. See docs/RESTORE.md for recovery instructions.

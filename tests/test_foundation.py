@@ -40,8 +40,9 @@ def test_local_settings(tmp_path, monkeypatch):
 def submit(app, username, password):
     app.text_input[0].set_value(username)
     app.text_input[1].set_value(password)
-    if len(app.text_input) == 3:
-        app.text_input[2].set_value(password)
+    for field in app.text_input:
+        if field.label == "Confirm password":
+            field.set_value(password)
     app.main.button[0].click().run()
     assert not app.exception
 
@@ -133,9 +134,9 @@ def test_navigation_without_data(tmp_path, monkeypatch):
         elif page == "Users and settings":
             submit(app, "cashier", other)
             assert app.success
-        else:
-            assert "Preview only" in app.info[0].value
-    app.main.button[0].click().run()
+        elif page == "Help Center":
+            assert [tab.label for tab in app.tabs] == ["Quick guide", "FAQ", "About us", "Contact"]
+    next(b for b in app.main.button if b.label == "Back to dashboard").click().run()
     assert app.title[0].value == "Dashboard"
     staff = AppTest.from_file(str(ENTRY), default_timeout=30).run()
     submit(staff, "cashier", other)

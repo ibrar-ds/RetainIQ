@@ -8,14 +8,14 @@ import json
 from app.config import ROOT
 from app.db.database import DATABASE, engine_for
 from app.ml.forecasting import build
-from app.services.analytics import DEMO_DATE
+from app.services.admin import _read
 
 
 def train(engine, source, destination):
-    cutoff = DEMO_DATE if source == "retail_ii" else date.today()
     with engine.connect() as conn:
         run = conn.exec_driver_sql
         run("BEGIN")
+        cutoff = _read(run)["app_date"] if source == "retail_ii" else date.today()
         latest = run("SELECT max(id) FROM invoices WHERE source=?", (source,)).scalar()
         result = run("""
             SELECT date(t.sold_at),p.code,sum(t.amount_pence),

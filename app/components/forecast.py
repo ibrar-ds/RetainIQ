@@ -51,7 +51,7 @@ def render(engine, token):
     st.caption(f"30-day estimates · {dates[0]} to {dates[-1]} · Version {data['version']}")
     if not data["validated"]:
         st.warning("Short history. Baseline only, without a validation period.")
-    if source == "retail_ii":
+    if source == "retail_ii" and data["cutoff"] == "2011-12-09":
         st.caption("The final workbook day ends at 12:50. Partial totals can affect estimates.")
     products = [r for r in data["series"] if r["target"] == "Products"]
     totals = [r for r in data["series"] if r["target"] != "Products"]

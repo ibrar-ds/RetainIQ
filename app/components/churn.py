@@ -59,13 +59,14 @@ def render(engine, token):
             st.error(str(exc))
     data = churn.snapshot(engine, token, source)
     state = data["state"]
-    st.caption("Estimated chance of no purchase in the next 90 days. "
+    horizon = state.get("horizon", 90) if "version" in state else data["horizon"]
+    st.caption(f"Estimated chance of no purchase in the next {horizon} days. "
                "Low below 40% · Medium 40% to 70% · High above 70%. "
                "Bands use unrounded probabilities.")
-    st.caption("Workbook snapshot through 9 Dec 2011 at 12:50." if source == "retail_ii" else
+    st.caption(f"Workbook app date · {data['day']}" if source == "retail_ii" else
                "The model was trained on historical workbook data. Live accuracy is unverified.")
     if not data["ready"]:
-        st.warning("Local model unavailable. Restore the trusted Step 12 training files.")
+        st.warning(f"No local model for {data['horizon']} days. Train or restore a matching model.")
     if data["stale"]:
         st.warning("Saved scores may be stale. Refresh before acting on these estimates.")
     if "version" not in state:

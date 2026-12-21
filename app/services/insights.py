@@ -6,7 +6,7 @@ import re
 from statistics import fmean, pstdev
 
 from app.services import auth, forecast
-from app.services.analytics import DEMO_DATE
+from app.services.admin import preferences
 
 DAY = timedelta(days=1)
 
@@ -135,7 +135,7 @@ def report(engine, token, source: str, threshold: int = 90, simulate: bool = Fal
     workbook = source == "retail_ii"
     if simulate and not workbook:
         raise ValueError("Simulation applies only to Workbook.")
-    day = DEMO_DATE if workbook else date.today()
+    day = preferences(engine, token)["app_date"] if workbook else date.today()
     saved = forecast.snapshot(engine, token, source)
     estimates = {}
     if not saved.get("stale"):

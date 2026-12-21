@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/17-Settings-Backup-Help.txt.
+Next file is Codex-Prompts/18-Integration-and-UI.txt.
 
 ## GitHub connection before Step 03
 
@@ -30,7 +30,7 @@ Next file is Codex-Prompts/17-Settings-Backup-Help.txt.
 | 14 | Forecast | Done | Passed |
 | 15 | Inventory Insights | Done | Passed |
 | 16 | Reports | Done | Passed |
-| 17 | Settings Backup Help | Pending | Pending |
+| 17 | Settings Backup Help | Done | Passed |
 | 18 | Integration and UI | Pending | Pending |
 | 19 | Documentation and Viva | Pending | Pending |
 | 20 | GitHub Repository | Pending | Pending |
@@ -282,3 +282,24 @@ Viva question — Why check authorization again on download? The preview may sti
 Next file is Codex-Prompts/17-Settings-Backup-Help.txt. No pending verification blockers.
 
 Suggested commit — feat(reports): add filtered Admin CSV and Excel downloads
+
+## Settings, backup and help
+
+Reports and README commits e2877c5 and 4411284 were published and verified. The new module is local pending approval.
+
+Added app/services/admin.py, app/components/administration.py, app/db/005_contact.sql, tests/test_admin.py and docs/RESTORE.md. Updated app/main.py, app/db/database.py, components for analytics, customers, inventory, churn, forecast and reports, services for churn, forecast, insights and reports, app/ml/churn_score.py, app/ml/train_forecast.py, tests/test_database.py, tests/test_foundation.py, tests/test_reports.py, README.md, docs/CHURN_RISK.md, docs/TRACEABILITY.md and PROGRESS.md.
+
+Checks with .\.venv\Scripts\python.exe
+
+- -m pytest tests/test_foundation.py tests/test_churn_page.py tests/test_reports.py -q --tb=short and -m pytest tests/test_admin.py tests/test_foundation.py -q --tb=short exposed obsolete field-count and button-position assumptions. Updated the navigation test to target labels.
+- -m pip check passed. -m pytest -q --tb=short passed all 65 tests in 64.86 seconds with 12 existing Prophet pandas warnings.
+- Isolated SQLite restore returned integrity ok, zero foreign key violations and zero sessions. Totals matched one bill, 17 units, 3000 pence sold, 1000 paid and 2000 outstanding. The original test session remained valid.
+- Python stdin AppTest using a disposable version 4 database verified migration to version 5 twice, existing settings preservation, saving a low-stock default and the download control. No live restore performed.
+
+Manual check — Open Users and settings > Preferences and Help Center > Contact. A local submission appears in the Admin inbox. The backup excludes trained models and raw data. No external delivery is configured.
+
+Viva question — Why remove sessions from the snapshot? A restored database should require fresh authentication.
+
+Next file is Codex-Prompts/18-Integration-and-UI.txt. No outstanding verification blockers.
+
+Suggested commit — feat(admin): manage accounts, preferences, backups and local support

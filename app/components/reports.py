@@ -6,7 +6,8 @@ from functools import partial
 import streamlit as st
 
 from app.services import reports
-from app.services.analytics import DEMO_DATE, SOURCES
+from app.services.analytics import SOURCES
+from app.services.admin import preferences
 
 
 def render(engine, token):
@@ -19,7 +20,7 @@ def render(engine, token):
     if kind != "Inventory":
         field = "target date" if kind == "Forecast" else "cutoff" if kind == "Churn" else "bill date"
         if st.toggle(f"Filter by {field}", key=f"dates_{kind}_{source}"):
-            day = DEMO_DATE if source == "retail_ii" else date.today()
+            day = preferences(engine, token)["app_date"] if source == "retail_ii" else date.today()
             first = day.replace(day=1)
             if kind == "Forecast":
                 first, day = day + timedelta(days=1), day + timedelta(days=30)

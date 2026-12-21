@@ -6,7 +6,7 @@ from math import isfinite
 
 from app.config import ROOT
 from app.services import auth, churn
-from app.services.analytics import DEMO_DATE
+from app.services.admin import _read
 
 FOLDER = ROOT / "models" / "forecast"
 SOURCES = {"retail_ii": "Workbook", "live": "Live shop"}
@@ -21,7 +21,7 @@ def _latest(source):
 def _current(run, source, meta):
     latest = run("SELECT max(id) FROM invoices WHERE source=?", (source,)).scalar()
     return (latest == meta["latest"] and meta["cutoff"] ==
-            str(DEMO_DATE if source == "retail_ii" else date.today()))
+            str(_read(run)["app_date"] if source == "retail_ii" else date.today()))
 
 
 def _validate(report, source, version):

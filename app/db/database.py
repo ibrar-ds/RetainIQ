@@ -9,7 +9,7 @@ from sqlalchemy.engine import Engine
 from app.config import ROOT
 
 DATABASE = ROOT / "data" / "retainiq.sqlite3"
-MIGRATIONS = ("001_initial.sql", "002_sessions.sql", "003_checkout.sql", "004_ledger.sql")
+MIGRATIONS = ("001_initial.sql", "002_sessions.sql", "003_checkout.sql", "004_ledger.sql", "005_contact.sql")
 
 
 def engine_for(path: Path = DATABASE) -> Engine:

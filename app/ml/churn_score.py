@@ -60,11 +60,12 @@ def _has_import(engine):
         ).first() is not None
 
 
-def score(engine, source: str, day: date, folder: Path):
+def score(engine, source: str, day: date, folder: Path, horizon: int = 90):
     report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
     if (report["run_id"] != folder.name or report["selected"] != "logistic"
             or report["metadata"]["features"] != list(FEATURES)
-            or report["metadata"]["horizon_days"] != 90
+            or report["metadata"]["horizon_days"] != horizon
+            or any(s["label_end"] >= str(day) for s in report["metadata"].get("snapshots", []))
             or report["versions"]["scikit-learn"] != version("scikit-learn")):
         raise ValueError("Incompatible churn model.")
     # Only the server's trusted, local training directory is used.

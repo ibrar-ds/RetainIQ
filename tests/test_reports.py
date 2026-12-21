@@ -95,7 +95,7 @@ def test_exports(shop, fmt):
     assert item[:2] == ["0007", "' \t=1+1"]
     assert float(item[8]) == 5.55
     buyer, = read("Churn")
-    assert buyer[3] == "00123" and float(buyer[-1]) == 600
+    assert buyer[3] in (90, "90") and buyer[4] == "00123" and float(buyer[-1]) == 600
     assert not read("Churn", NEXT)
     product, = read("Forecast", NEXT, "0007")
     assert product[0] == str(NEXT) and Decimal(str(product[-2])) == Decimal("4.25")
