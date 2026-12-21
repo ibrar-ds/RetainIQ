@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Next file is Codex-Prompts/10-Dashboard-and-Revenue.txt.
+Next file is Codex-Prompts/11-Churn-Features.txt.
 
 ## GitHub connection before Step 03
 
@@ -23,7 +23,7 @@ Next file is Codex-Prompts/10-Dashboard-and-Revenue.txt.
 | 07 | Inventory | Done | Passed |
 | 08 | Checkout and CSV | Done | Passed |
 | 09 | Customer Ledger | Done | Passed |
-| 10 | Dashboard and Revenue | Pending | Pending |
+| 10 | Dashboard and Revenue | Done | Passed |
 | 11 | Churn Features | Pending | Pending |
 | 12 | Train Churn | Pending | Pending |
 | 13 | SHAP and Churn Page | Pending | Pending |
@@ -151,3 +151,14 @@ Windows winget installed Python.Python.3.11 and GitHub.cli. In the Windows user 
 - Manual check: open Customers and bills, select Workbook and search for 14030 in Customer ledger. Check the display label, country and unknown payments. Browser visual review remains pending.
 - Viva question: Why separate historical and live balances? A sales record alone cannot establish whether a customer still owes money.
 - Suggested commit: feat(ledger): add Admin customer history, settlements and blocking
+
+## 10 Dashboard and Revenue
+
+- Confirmed approved Step 09 commit ae13057 on main via git ls-remote and the GitHub API. Step 10 is a separate local commit pending approval.
+- Added app/services/analytics.py, app/components/analytics.py and tests/test_analytics_dashboard.py. Replaced the placeholder dashboard in app/components/shell.py and updated app/main.py, tests/test_foundation.py, requirements.txt, README and progress. Installed Plotly 6.5.0 into the virtual environment.
+- Ran .\.venv\Scripts\python.exe -m pip check and .\.venv\Scripts\python.exe -m pytest -q --tb=short. All 35 tests passed, including refunds, mixed categories, distinct orders, first buyers, partial payments, fresh reads, year rollover, leap day, zero baselines and Staff chart isolation.
+- Compared read-only workbook snapshots to independent SQLite totals for current and prior day, week, month and year. All eight matched on pence, units and purchase invoices. The default 1–9 December 2011 selection returned GBP 433,686.01, 819 orders, GBP 529.53 average, 28 new buyers and 230,668 net units. Prior 1–9 November sales were GBP 429,039.49. Date-indexed queries avoid sorting all historical lines by invoice.
+- Workbook category rules are estimates. 3,201 of 4,932 codes were unclassified. No historical cash receipts, stock or customer balances were assumed. Fresh transaction reads avoid stale result caches. Charts and live receipts were exercised with automated fixtures. Manual browser review remains pending.
+- Manual check: open Dashboard, select Workbook and Month with app date 9 December 2011. Compare the above values, then switch chart styles and inspect Revenue.
+- Viva question: Why can receipts differ from net sales? A payment can arrive in a later period than its invoice.
+- Suggested commit: feat(analytics): connect role-aware dashboard and revenue comparisons

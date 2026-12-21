@@ -5,8 +5,8 @@ from pathlib import Path
 import streamlit as st
 from sqlalchemy.engine import Engine
 
-from app.components import customers, inventory, sales
-from app.components.shell import dashboard, navigation, preview
+from app.components import analytics, customers, inventory, sales
+from app.components.shell import navigation, preview
 from app.config import workbook_path
 from app.db import database
 from app.services import auth
@@ -90,8 +90,8 @@ def main() -> None:
     if page != "Sales entry":
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)
-    if page == "Dashboard":
-        dashboard(user)
+    if page in ("Dashboard", "Revenue"):
+        analytics.render(engine, token, page)
     elif page == "Inventory":
         inventory.render(engine, token, user.role == "Admin")
     elif page == "Sales entry":

@@ -1,6 +1,6 @@
 # RetainIQ
 
-Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. The dashboard uses dashes for missing measurements. The workbook import runs separately from the UI. Sign-in and Staff creation work locally. Inventory and checkout changes are live. Predictions are pending. Keep this preview on localhost.
+Local retail dashboard for Windows and Python 3.11. The current preview supports navigation through eleven pages. It checks whether a workbook exists without opening it. Dashboard and Revenue read SQLite directly. The workbook import runs separately from the UI. Sign-in and Staff creation work locally. Inventory and checkout changes are live. Predictions are pending. Keep this preview on localhost.
 
 ## Quick start
 
@@ -63,7 +63,7 @@ The command migrates data/retainiq.sqlite3 and imports included lines from the t
 
 Keep Streamlit bound to 127.0.0.1. On a trusted single-user computer, launch the app and complete **Create first Admin** before giving anyone access. Whoever completes the empty-database form first becomes Admin. The form disappears once any account exists. There are no default credentials. Choose a username with 3–40 ASCII letters, digits, underscores, dots or hyphens and a unique password of at least 12 characters (maximum 72 UTF-8 bytes).
 
-Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Inventory, Sales entry and the Admin customer ledger are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
+Sign in and open **Users and settings** to create a Staff account. Use **Sign out** before switching accounts. Staff see Dashboard quantities, Inventory, Sales entry, Forecast quantities, Inventory insights and Help Center. Dashboard, Inventory, Sales entry, Admin Revenue and the Admin customer ledger are live. The remaining business pages are previews. The Admin menu exposes all eleven pages. User editing is planned for Step 17.
 
 Each session has an eight-hour maximum lifetime. Logout revokes that session. Changing role, active status, password hash or session version revokes all sessions for that account. Permissions are checked on reruns and protected service calls. Only the database pool is shared between sessions. SQLite holds bcrypt hashes and session token digests. Keep the local database private and restrict OS access to the project. Direct database access bypasses the application roles.
 
@@ -96,3 +96,13 @@ Top customers ranks the five highest positive net purchase amounts, including re
 Use All bills to filter by invoice number and status. Select a bill to inspect sale-time line prices. Only live invoices accept additional payments. Enter the amount and method, then select Record payment. Repeated submission of the same payment request is idempotent. A new submission is a new payment. Excess payments and stale balances are rejected. Historical CSV paid amounts are snapshots. Workbook payments and balances display as Unknown.
 
 Block or unblock with a required reason. Blocked accounts appear only under Blocked. Blocking prevents new checkout against that live account and hides the account from the ledger and rankings. Unblocking restores access to the preserved history. No records are deleted.
+
+## Dashboard and Revenue
+
+Select Workbook, Live shop or CSV history. Workbook opens on 9 December 2011 with Month selected. Change App date for a different cutoff. Live and CSV default to the current UTC day. Each rerun reads a fresh transaction snapshot. No user-specific analytics results are cached. Refresh the page to see writes from another session.
+
+- Today compares by hour, Week runs from Monday, Month compares by day and Year compares by month. CSV dates have no times, so Today shows one daily point. Comparisons use the same elapsed portion of the preceding calendar period. A complete month compares with the entire previous month. Percent change divides the difference by the absolute prior amount. Zero or undefined baselines display no percentage.
+- Signed unit counts and net sales include refunds. Orders count distinct invoices containing a positive line. Average order value divides net sales by orders and rounds to pence. A new customer counts on the first positive invoice within that source, excluding anonymous buyers. Anonymous and blocked transactions remain in aggregate figures without customer identities.
+- Category filters include only matching lines. A mixed invoice counts once per matching selection. New customers still use their first invoice across all categories. Workbook category labels are approximate keyword matches against representative product descriptions. Unmatched descriptions are Unclassified. Live categories come from Inventory. CSV has no category field.
+- Receipts sum payments by payment date. Open balances cover all live bills through the selected end date less payments through that date. These figures require Live shop with all categories because payments belong to invoices. Stock alerts show current active live inventory independent of historical dates.
+- Staff receive quantities, best sellers by units and current live stock alerts. Financial comparisons and the Revenue page require Admin. Choose Line, Area, Bar, Step or Dots for the chart. Future forecasts and churn scoring are separate modules.

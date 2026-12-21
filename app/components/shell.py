@@ -63,34 +63,6 @@ def navigation(user: Account, status: str) -> str:
     return current
 
 
-def dashboard(user: Account) -> None:
-    """Never present absent measurements as zero or fabricated sales."""
-    st.caption("Preview only · Analytics are planned for Step 10.")
-    if user.role == "Staff":
-        for column, label in zip(st.columns(3), ("Units sold", "Low stock", "Expected units")):
-            column.metric(label, "—", border=True)
-        st.info("Quantity summaries will appear when inventory and analytics are ready.")
-        return
-    period = st.segmented_control(
-        "Period", ["Today", "Week", "Month", "Year"], default="Today",
-        selection_mode="single",
-    )
-    metrics = ("Revenue", "Orders", "Avg order value", "New customers")
-    for column, label in zip(st.columns(4), metrics):
-        column.metric(label, "—", border=True)
-    with st.container(border=True):
-        st.markdown(f"**Sales activity · {period or 'All periods'}**")
-        st.info("Sales metrics are not connected yet.")
-
-    left, right = st.columns(2)
-    with left.container(border=True):
-        st.markdown("**Customer churn**")
-        st.caption("Awaiting customer history and a trained model.")
-    with right.container(border=True):
-        st.markdown("**Stock health**")
-        st.caption("Awaiting product and stock records.")
-
-
 def preview(page: str) -> None:
     """Describe upcoming functionality without enabling unimplemented actions."""
     _, step, purpose = PAGES[page]

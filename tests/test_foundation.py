@@ -61,8 +61,8 @@ def test_navigation_without_data(tmp_path, monkeypatch):
     assert [button.label for button in app.sidebar.button] == PAGES + ["Sign out"]
     assert "No workbook found" in [item.value for item in app.sidebar.caption]
     assert app.title[0].value == "Dashboard"
-    assert [metric.value for metric in app.metric] == ["—"] * 4
-    assert "not connected" in app.info[0].value
+    assert [metric.value for metric in app.metric] == ["£0.00", "0", "—", "0", "0"]
+    assert "No matching sales" in app.info[0].value
     other = secrets.token_urlsafe()
     for page in PAGES[1:]:
         app.button(key=f"nav_{page}").click().run()
@@ -95,6 +95,11 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             app.main.button[0].click().run()
             app.radio[0].set_value("Historical CSV").run()
             assert app.get("file_uploader") and not app.exception
+        elif page == "Revenue":
+            app.selectbox[0].select("live").run()
+            assert not app.exception and app.metric[0].value == "£12.99"
+            assert app.metric[-2].value == "£10.00"
+            assert app.metric[-1].value == "£2.99"
         elif page == "Customers and bills":
             app.radio[0].set_value("Customer ledger").run()
             assert not app.exception and app.metric[-1].value == "£2.99"
@@ -121,10 +126,10 @@ def test_navigation_without_data(tmp_path, monkeypatch):
     staff = AppTest.from_file(str(ENTRY), default_timeout=30).run()
     submit(staff, "cashier", other)
     assert {b.label for b in staff.sidebar.button} == auth.SHARED | {"Sign out"}
-    assert [m.label for m in staff.metric] == ["Units sold", "Low stock", "Expected units"]
+    assert [m.label for m in staff.metric] == ["Net units"]
     assert [c.value for c in staff.sidebar.caption] == ["Retention and revenue intelligence"]
     app.run()
-    assert app.metric[0].label == "Revenue"
+    assert app.metric[0].label == "Net sales"
     staff.button(key="nav_Inventory").click().run()
     assert not staff.exception
     assert not any("Cost price" in widget.label for widget in staff.text_input)
