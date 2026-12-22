@@ -6,8 +6,8 @@ import json
 from app.services import auth
 from app.services.analytics import PERIODS
 
-CHARTS = ("Bar", "Line", "Area")
-DEFAULTS = dict(period="Month", chart="Bar", compare=True, low=True)
+CHARTS = ("Pie", "Bar", "Line")
+DEFAULTS = dict(period="Month", chart="Pie", compare=True, low=True)
 
 
 @contextmanager
@@ -22,7 +22,11 @@ def _session(engine, token, *, write=False):
 
 def _read(run, uid):
     raw = run("SELECT value FROM settings WHERE key=?", (f"toolbar:{uid}",)).scalar()
-    return {**DEFAULTS, **json.loads(raw)} if raw else DEFAULTS.copy()
+    settings = {**DEFAULTS, **json.loads(raw)} if raw else DEFAULTS.copy()
+    # Older accounts may have saved a chart that has since been retired.
+    if settings["chart"] not in CHARTS:
+        settings["chart"] = DEFAULTS["chart"]
+    return settings
 
 
 def save(engine, token, *, period: str, chart: str, compare: bool, low: bool) -> None:

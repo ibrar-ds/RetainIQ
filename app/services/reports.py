@@ -134,6 +134,45 @@ def _safe(value):
     return text
 
 
+def _indicators(kind, row):
+    """Return one vote per matching row, skipping unknown denominators."""
+    if kind == "Sales":
+        return {"Positive sales days": row[3] > 0, "Positive net unit days": row[2] > 0,
+                "Days with multiple bills": row[1] > 1}
+    if kind == "Churn":
+        return {band + " risk": row[7] == band for band in ("High", "Medium", "Low")}
+    if kind == "Inventory":
+        stock, level = row[4:6]
+        return {"In stock": None if stock is None else stock > 0,
+                "At or below reorder level": None if None in (stock, level) else stock <= level,
+                "Cost recorded": row[8] is not None}
+    if kind == "Forecast":
+        label = {"Revenue": "Positive sales days", "Units": "Positive unit days",
+                 "Products": "Positive product forecasts"}[row[4]]
+        estimate = row[9] if row[4] == "Revenue" else row[8]
+        return {label: None if estimate is None else estimate > 0}
+    return {status: row[7] == status for status in ("Paid", "Partial", "Unpaid")
+            if row[7] != "Unknown"}
+
+
+def overview(engine, token, filters):
+    """Count the full filtered report while retaining only the preview."""
+    auth.require(engine, token, "Reports")
+    _validate(filters)
+    if filters.source == "retail_ii" and filters.report in ("Customer ledger", "Unpaid bills"):
+        return preview(engine, token, filters), []
+    rows, counts = [], {}
+    for row in _records(engine, token, filters):
+        if len(rows) < 21:
+            rows.append(row)
+        for label, matches in _indicators(filters.report, row).items():
+            if matches is not None:
+                n, total = counts.get(label, (0, 0))
+                counts[label] = (n + int(matches), total + 1)
+    return rows, [(label, n, total, f"{n:,} of {total:,} records")
+                  for label, (n, total) in counts.items()]
+
+
 def preview(engine, token, filters):
     auth.require(engine, token, "Reports")
     _validate(filters)

@@ -27,6 +27,52 @@ def shop(tmp_path):
     engine.dispose()
 
 
+def test_category_suggestions():
+    assert inv.suggested_category("Fresh milk 1L", []) == "Dairy"
+    assert inv.suggested_category("Eggs", []) == "Eggs"
+    assert inv.suggested_category("Unrecognized", []) == ""
+    saved = [dict(active=True, name="Milk", category="Local dairy")]
+    assert inv.suggested_category("milk", saved) == "Local dairy"
+    assert not inv.suggested_category("Milk", saved + [dict(saved[0], category="Other")])
+
+
+def test_load_item_without_changing_stock(shop):
+    from streamlit.testing.v1 import AppTest
+
+    db, admin, staff = shop
+    pid = inv.save(db, admin, NEW)
+    inv.adjust(db, admin, pid, -2, "Sale correction")
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.inventory import render
+render(st.session_state.db, st.session_state.token, False)
+""", default_timeout=30)
+    app.session_state["db"] = db
+    app.session_state["token"] = staff
+    app.run()
+    assert app.text_area[0].label == "Notes (optional)"
+    app.text_input[0].set_value("bag-1").run()
+    assert not app.exception and app.selectbox[0].value == "Travel bag"
+    assert app.selectbox[1].value == "Accessories"
+    assert not any("Cost price" in w.label for w in app.text_input)
+    assert next(w for w in app.text_input if "Barcode" in w.label).value == "00042"
+    assert not any("Opening stock" in w.label for w in app.number_input)
+    app.text_input[0].set_value("").run()
+    app.selectbox[0].select("Travel bag").run()
+    assert not app.exception and app.text_input[0].value == "BAG-1"
+    assert inv.catalogue(db, admin)[0]["stock"] == 4
+    assert len(inv.ledger(db, admin, pid)) == 2
+
+
+def test_optional_notes(shop):
+    db, admin, _ = shop
+    pid = inv.save(db, admin, dict(NEW, notes=""))
+    assert inv.catalogue(db, admin)[0]["notes"] is None
+    inv.save(db, admin, DETAILS, pid)
+    inv.save(db, admin, dict(DETAILS, notes=""), pid)
+    assert inv.catalogue(db, admin)[0]["notes"] is None
+
+
 def test_create_and_privacy(shop):
     db, admin, staff = shop
     pid = inv.save(db, admin, NEW)

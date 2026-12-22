@@ -177,6 +177,25 @@ def _leaders(run, source, interval, ids):
     return [dict(r) for r in rows.mappings()]
 
 
+def save_targets(engine, token, source, day, period, *, revenue, orders, units):
+    """Store full-period goals. Revenue is in pence and zero disables a goal."""
+    goals = dict(revenue=revenue, orders=orders, units=units)
+    if source not in SOURCES or any(type(v) is not int or not 0 <= v <= 10**12
+                                    for v in goals.values()):
+        raise ValueError("Invalid sales targets.")
+    start = windows(day, period)[0][0]
+    with engine.begin() as conn:
+        run = conn.exec_driver_sql
+        run("BEGIN IMMEDIATE")
+        actor = auth._account(conn, token)
+        if not actor or actor.role != "Admin":
+            raise PermissionError("Access denied.")
+        run("INSERT OR REPLACE INTO settings(key,value) VALUES (?,?)",
+            (f"targets:{source}:{period}:{start}", json.dumps(goals)))
+        auth._event(conn, "sales_targets_saved", actor.id)
+    return goals
+
+
 def report(engine, token, source, day, period, category=None, *, page="Dashboard"):
     """Read current and prior figures under one snapshot, without cross-user results."""
     if source not in SOURCES or page not in ("Dashboard", "Revenue"):
@@ -206,5 +225,11 @@ def report(engine, token, source, day, period, category=None, *, page="Dashboard
                 AND (? IS NULL OR category_id=(SELECT id FROM categories WHERE name=?))
             """, (category, category)).mappings().one())
         leaders = _leaders(run, source, current, ids) if page == "Dashboard" else []
+        targets = {}
+        if admin and page == "Dashboard" and category is None:
+            saved = run("SELECT value FROM settings WHERE key=?",
+                        (f"targets:{source}:{period}:{current[0]}",)).scalar()
+            if saved:
+                targets = json.loads(saved)
         return dict(current=snapshots[0], previous=snapshots[1], stock=stock, admin=admin,
-                    leaders=leaders)
+                    leaders=leaders, targets=targets)

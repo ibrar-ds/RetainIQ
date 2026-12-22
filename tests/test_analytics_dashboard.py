@@ -38,6 +38,27 @@ def _sale(shop):
     return bill["number"]
 
 
+def test_progress_and_targets(shop):
+    from app.components import visuals
+    db, admin, staff, *_ = shop
+    day = date(2023, 12, 31)
+    goals = dict(revenue=4000, orders=0, units=10)
+    with pytest.raises(PermissionError):
+        stats.save_targets(db, staff, "live", day, "Month", **goals)
+    with pytest.raises(ValueError):
+        stats.save_targets(db, admin, "live", day, "Month", revenue=-1, orders=0, units=0)
+    stats.save_targets(db, admin, "live", day, "Month", **goals)
+    assert stats.report(db, admin, "live", day.replace(day=1), "Month")["targets"] == goals
+    for user, source, period, category in [(staff, "live", "Month", None),
+            (admin, "csv", "Month", None), (admin, "live", "Year", None),
+            (admin, "live", "Month", "Home")]:
+        assert not stats.report(db, user, source, day, period, category)["targets"]
+    assert visuals.percent(8, 0) is None
+    assert visuals.percent(8, 4) == 200
+    rows = [dict(stock=None, suggested=None), dict(stock=0, suggested=2)]
+    assert [item[1:3] for item in visuals.availability(rows)] == [(0, 1), (1, 1), (1, 1)]
+
+
 def test_live_refresh_and_categories(shop):
     db, admin, _, a, _ = shop
     day = date(2023, 12, 31)
@@ -87,11 +108,41 @@ def test_staff_payload_and_charts(shop):
         chart(data, "revenue", "Bar")
     for mode in CHARTS:
         figure = chart(data, "units", mode)
-        assert len(figure.data) == 2
+        assert len(figure.data) == (1 if mode == "Pie" else 2)
         for trace in figure.data:
-            assert trace.customdata is None and sum(trace.y) in (5, 0)
+            amounts = trace.values if mode == "Pie" else trace.y
+            assert trace.customdata is None and sum(amounts) in (5, 0)
             assert "£" not in trace.hovertemplate and "sales" not in trace.hovertemplate
     assert stats.report(db, admin, "live", day, "Month")["current"]["revenue"] == 8000
+
+
+def test_pie_shares_and_refunds():
+    assert CHARTS == ["Pie", "Bar", "Line"]
+    day = date(2024, 5, 6)
+    def snapshot(values):
+        return dict(interval=(day, day), series=[{"revenue": n} for n in values])
+    data = dict(admin=True, current=snapshot([120, 300, 0, 0, 0, 0, 0, 80]),
+                previous=snapshot([100, 0, 200]))
+    pies = chart(data, "revenue", "Pie").data
+    assert len(pies) == 2 and pies[0].type == "pie"
+    assert list(pies[0].labels) == ["Mon", "Tue"]
+    assert list(pies[0].values) == [2, 3]
+    assert pies[0].marker.colors[0] == pies[1].marker.colors[0]
+    assert len(chart(data, "revenue", "Pie", compare=False).data) == 1
+    for period, count, groups in (("Year", 12, 4), ("Today", 24, 6), ("Today", 1, 1)):
+        data["current"] = snapshot([100] * count)
+        trace = chart(data, "revenue", "Pie", False, period=period).data[0]
+        assert len(trace.labels) == groups and sum(trace.values) == count
+    data["current"] = snapshot([0])
+    assert not chart(data, "revenue", "Pie", False).data
+    data["current"] = snapshot([-50, 200])
+    with pytest.raises(ValueError, match="negative"):
+        chart(data, "revenue", "Pie")
+    with pytest.raises(ValueError, match="Average"):
+        chart(data, "average", "Pie")
+    data["admin"] = False
+    with pytest.raises(PermissionError):
+        chart(data, "revenue", "Pie")
 
 
 def test_chart_totals_and_role_boundaries():
@@ -133,6 +184,14 @@ def test_refunds_and_first_purchase(shop):
     assert (now["revenue"], now["units"], now["orders"], now["average"], now["new"]) == (400, 4, 2, 200, 1)
     assert now["receipts"] is None and now["open"] is None
     assert data["previous"]["revenue"] == -100 and data["previous"]["average"] is None
+    from app.services import geography
+    with db.begin() as conn:
+        conn.exec_driver_sql("UPDATE invoices SET country='EIRE' WHERE source='retail_ii'")
+    rows, _, _ = geography.summary(db, token, now["interval"], "Bags")
+    assert rows == [dict(country="Ireland", revenue=400, orders=2, customers=1,
+                         risk=None, scored=0)]
+    with pytest.raises(PermissionError):
+        geography.summary(db, shop[2], now["interval"])
     assert stats.report(db, token, "retail_ii", date(2011, 3, 1), "Month")["current"]["new"] == 0
 
 

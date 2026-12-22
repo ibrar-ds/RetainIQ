@@ -6,6 +6,8 @@ from itertools import accumulate
 
 import plotly.graph_objects as go
 import streamlit as st
+
+from app.components import visuals, world
 from app.services.admin import preferences
 from app.services import toolbar
 from app.components.shell import select_page
@@ -34,10 +36,69 @@ def span(snapshot):
     return start.strftime("%d %b %Y") if start == end else f"{start:%d %b %Y} – {end:%d %b %Y}"
 
 
-def chart(data, key, style, compare=True, *, cumulative=False):
+PIE_COLORS = ("#0D9488", "#4079D8", "#9261CE", "#D97706", "#0891B2", "#BA5588", "#609541")
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _shares(snapshot, key, period):
+    """Combine additive values before converting pence to pounds."""
+    if period == "Today":
+        labels = ("Day",) if len(snapshot["series"]) == 1 else tuple(
+            f"{hour:02}:00–{hour+3:02}:59" for hour in range(0, 24, 4))
+    elif period == "Year":
+        labels = ("Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec")
+    else:
+        labels = WEEKDAYS
+    totals = [0] * len(labels)
+    for i, point in enumerate(snapshot["series"]):
+        if period == "Today":
+            index = i // 4
+        elif period == "Year":
+            index = i // 3
+        else:
+            index = (snapshot["interval"][0].weekday() + i) % 7
+        totals[index] += point[key]
+    return [(label, n / 100 if key in CURRENCY else n, color)
+            for label, n, color in zip(labels, totals, PIE_COLORS) if n]
+
+
+def _pie(data, key, compare, period):
+    """Each period has its own denominator and shares the same label colors."""
+    if key == "average":
+        raise ValueError("Average order values cannot be added into a whole.")
+    series = [("Current", data["current"])]
+    if compare:
+        series.append(("Previous", data["previous"]))
+    groups = [(name, _shares(snap, key, period)) for name, snap in series]
+    if any(n < 0 for _, rows in groups for _, n, _ in rows):
+        raise ValueError("Returns made a group negative. Bar shows these values accurately.")
+    fig = go.Figure()
+    visible = [(name, rows) for name, rows in groups if rows]
+    for i, (name, rows) in enumerate(visible):
+        labels, values, colors = zip(*rows)
+        left, right = (0, 1) if len(visible) == 1 else (i * .52, i * .52 + .48)
+        amount = "£%{value:,.2f}" if key in CURRENCY else "%{value:,d}"
+        fig.add_pie(labels=labels, values=values, name=name, sort=False,
+                    direction="clockwise", domain=dict(x=[left, right]),
+                    marker=dict(colors=colors, line=dict(width=1, color="rgba(255,255,255,.6)")),
+                    textinfo="percent", textposition="inside", insidetextfont_color="white",
+                    hovertemplate="%{label}<br>" + LABELS[key] + " · " + amount +
+                                  " · %{percent:.1%}<extra>%{fullData.name}</extra>")
+        fig.add_annotation(text=name, x=(left+right)/2, xanchor="center", y=1.1,
+                           yanchor="middle", showarrow=False)
+    fig.update_layout(height=340, margin=dict(t=35, b=8, l=4, r=4),
+                      uniformtext=dict(minsize=11, mode="hide"),
+                      legend=dict(orientation="h", x=.5, xanchor="center", y=-.06,
+                                  itemclick=False, itemdoubleclick=False))
+    return fig
+
+
+def chart(data, key, style, compare=True, *, cumulative=False, period="Month"):
     """Category positions preserve alignment between shorter and longer months."""
     if (not data["admin"] and key != "units") or key not in LABELS:
         raise PermissionError("Metric unavailable.")
+    if style == "Pie":
+        return _pie(data, key, compare, period)
     if cumulative and key == "average":
         raise ValueError("Averages cannot be summed.")
     fig = go.Figure()
@@ -57,7 +118,6 @@ def chart(data, key, style, compare=True, *, cumulative=False):
             fig.add_bar(**args)
         else:
             fig.add_scatter(**args, mode="lines+markers",
-                            fill="tozeroy" if style == "Area" else None,
                             line=dict(color=color, width=2.5, shape="linear",
                                       dash="dot" if which == "previous" else "solid"))
     fig.update_layout(height=330, margin=dict(l=0, r=8, t=12, b=0), hovermode="x unified",
@@ -130,6 +190,49 @@ def _open(target, source):
     select_page(target)
 
 
+def _comparison(current, previous):
+    rows = []
+    for key, label in LABELS.items():
+        now, prior = current[key], previous[key]
+        diff = None if None in (now, prior) else now - prior
+        rows.append({"Metric": label, "Current": value(now, key), "Previous": value(prior, key),
+                     "Difference": value(diff, key), "Change": delta(now, prior) or "—"})
+    st.markdown("**Period comparison**")
+    st.dataframe(rows, hide_index=True, width="stretch")
+
+
+def _performance(engine, token, source, day, period, category, data):
+    current = data["current"]
+    points = current["series"]
+    slot = "months" if period == "Year" else "hours" if period == "Today" and source != "csv" else "days"
+    if current["has_data"]:
+        measures = [(f"{slot.title()} with orders", sum(p["orders"] > 0 for p in points), len(points)),
+                    ("First purchases", current["new"], current["orders"]),
+                    (f"{slot.title()} with positive sales", sum(p["revenue"] > 0 for p in points), len(points))]
+        visuals.rings([(label, n, total, f"{n:,} of {total:,} " + ("orders" if i == 1 else slot))
+                       for i, (label, n, total) in enumerate(measures)])
+    if category is not None:
+        st.caption("Select all categories to view sales targets.")
+        return
+    goals = data["targets"]
+    start = current["interval"][0]
+    with st.expander("Set sales targets"):
+        st.caption(f"Full period starting {start} · {stats.SOURCES[source]} · Set zero to disable a target.")
+        with st.form(f"targets_{source}_{period}_{start}"):
+            a, b, c = st.columns(3)
+            sales = a.number_input("Net sales target (£)", 0.0, 1e10, goals.get("revenue", 0)/100, step=0.01)
+            orders = b.number_input("Orders target", 0, 10**12, goals.get("orders", 0))
+            units = c.number_input("Net units target", 0, 10**12, goals.get("units", 0))
+            if st.form_submit_button("Save targets"):
+                goals = stats.save_targets(engine, token, source, day, period,
+                                           revenue=round(sales*100), orders=orders, units=units)
+                st.success("Sales targets saved.")
+    if any(goals.values()):
+        st.markdown("**Progress toward full-period targets**")
+        visuals.bars([(LABELS[k], current[k], target, f"{value(current[k], k)} of {value(target, k)}")
+                      for k, target in goals.items() if target])
+
+
 def render(engine, token, page, defaults=None):
     defaults = defaults or toolbar.DEFAULTS
     revenue = page == "Revenue"
@@ -170,20 +273,44 @@ def render(engine, token, page, defaults=None):
             for col, key in zip(st.columns(len(keys)), keys):
                 col.metric(LABELS[key], value(current[key], key),
                            delta(current[key], previous[key]) if compare else None, border=True)
+    if revenue and compare:
+        _comparison(current, previous)
+    elif not revenue and data["admin"]:
+        _performance(engine, token, source, day, period, category, data)
     if not current["has_data"]:
         st.info("No matching sales in this period. Try another app date, source or category.")
     with st.container(border=True):
         a, b = st.columns(2)
         choices = ["revenue"] if revenue else keys
         key = a.selectbox("Metric", choices, format_func=LABELS.get, disabled=len(choices)==1)
-        styles = CHARTS + (["Running total"] if key != "average" and len(current["series"]) > 1 else [])
-        style = b.selectbox("Chart", styles, index=styles.index(defaults["chart"]))
+        styles = [s for s in CHARTS if s != "Pie" or key != "average"]
+        if key != "average" and len(current["series"]) > 1:
+            styles.append("Running total")
+        preferred = defaults["chart"] if defaults["chart"] in styles else "Bar"
+        style = b.selectbox("Chart", styles, index=styles.index(preferred))
         cumulative = style == "Running total"
         if cumulative:
             st.caption("Each point shows the total since the start of its period, including returns.")
         options = {"displaylogo": False, "displayModeBar": False}
-        st.plotly_chart(chart(data, key, style, compare, cumulative=cumulative),
-                        width="stretch", config=options)
+        if style == "Pie":
+            try:
+                figure = chart(data, key, style, compare, period=period)
+            except ValueError as exc:
+                st.caption(str(exc))
+                figure = chart(data, key, "Bar", compare)
+            else:
+                group = {"Today": "day" if source == "csv" else "four-hour interval",
+                         "Week": "weekday", "Month": "weekday", "Year": "quarter"}[period]
+                if figure.data:
+                    st.caption(f"{LABELS[key]} share by {group}. Each pie totals 100% of its own period.")
+                    if compare and len(figure.data) == 1:
+                        st.caption("Only the period with a positive total is shown.")
+                elif current["has_data"]:
+                    st.caption("No positive total to divide into shares.")
+        else:
+            figure = chart(data, key, style, compare, cumulative=cumulative)
+        if figure.data:
+            st.plotly_chart(figure, width="stretch", config=options)
         if compare and current["has_data"] and previous["has_data"]:
             st.markdown(f"**{LABELS[key]} · change from previous period**")
             st.caption("Teal shows an increase. Orange shows a decrease. Each bar compares "
@@ -194,6 +321,8 @@ def render(engine, token, page, defaults=None):
                    "New customers made their first purchase in this source during the period.")
         _finance(current, source, category)
     if not revenue:
+        if data["admin"] and source == "retail_ii":
+            world.render(engine, token, current["interval"], category)
         sellers, summary = st.columns([3, 2], border=True)
         with sellers:
             st.markdown("**Best sellers by net units**")

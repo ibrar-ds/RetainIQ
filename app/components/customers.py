@@ -4,6 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 import streamlit as st
+from app.components.suggestions import editable
 from app.services.admin import preferences
 
 from app.components.sales import money
@@ -116,7 +117,7 @@ def _directory(engine, token, source, blocked):
     action = "Unblock" if blocked else "Block"
     with st.expander(f"{action} customer", expanded=blocked):
         with st.form(f"{action}_{source}_{code}"):
-            reason = st.text_input("Reason", max_chars=250)
+            reason = editable(st, "Reason", action.lower())
             if st.form_submit_button(f"{action} customer"):
                 ledger.set_blocked(engine, token, source, code, not blocked, reason)
                 st.session_state.ledger_notice = f"Customer {action.lower()}ed."

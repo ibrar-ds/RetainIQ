@@ -119,7 +119,13 @@ def check(page, secret):
         print("LAYOUT", name, flush=True)
     page.set_viewport_size(dict(width=1366, height=768))
     theme("White", "rgb(255, 255, 255)")
+    sidebar.locator(".riq-account .riq-avatar").wait_for()
     sidebar.get_by_role("button", name="Sign out", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Cancel", exact=True).click()
+    dialog.wait_for(state="hidden")
+    sidebar.get_by_role("button", name="Sign out", exact=True).click()
+    dialog.get_by_role("button", name="Yes, sign out", exact=True).click()
     page.get_by_label("Username", exact=True).wait_for()
 
 

@@ -14,6 +14,21 @@ import pytest
 from app.db.database import engine_for, migrate
 from app.services import auth, reports as r
 
+def test_overview(shop, monkeypatch):
+    db, token, staff = shop
+    with pytest.raises(PermissionError):
+        r.overview(db, staff, r.Filters("Sales", "live"))
+    for kind, expected in [("Sales", (2, 2)), ("Inventory", (1, 1)),
+                           ("Customer ledger", (1, 2)), ("Churn", (0, 1))]:
+        _, indicators = r.overview(db, token, r.Filters(kind, "live"))
+        assert indicators[0][1:3] == expected
+    _, indicators = r.overview(db, token, r.Filters("Sales", "live", DAY, DAY))
+    assert indicators[0][1:3] == (1, 1)
+    monkeypatch.setattr(r, "_records", lambda *_: ((i, 1, 1, i) for i in range(30)))
+    rows, indicators = r.overview(db, token, r.Filters("Sales", "live"))
+    assert len(rows) == 21 and indicators[0][1:3] == (29, 30)
+
+
 DAY = date(2024, 2, 29)
 NEXT = DAY + timedelta(days=1)
 

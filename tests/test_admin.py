@@ -28,6 +28,13 @@ def shop(tmp_path):
 def test_toolbar_scope_and_live_alerts(shop):
     db, owner, staff, secret = shop
     assert toolbar.summary(db, owner)["count"] == 0
+    assert toolbar.summary(db, owner)["settings"]["chart"] == "Pie"
+    with db.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO settings VALUES (?,?)",
+                             ("toolbar:1", json.dumps({"chart": "Area", "period": "Year"})))
+    assert toolbar.summary(db, owner)["settings"] == dict(toolbar.DEFAULTS, period="Year")
+    with pytest.raises(ValueError):
+        toolbar.save(db, owner, **dict(toolbar.DEFAULTS, chart="Area"))
     fields = dict(category="Office", name="Pen", unit="piece", selling="3",
                   reorder_level=2, lead_days=1)
     for code, stock in (("HIGH", 5), ("LOW", 2), ("EMPTY", 0)):
@@ -35,12 +42,12 @@ def test_toolbar_scope_and_live_alerts(shop):
     info = toolbar.summary(db, staff)
     assert [p["code"] for p in info["products"]] == ["EMPTY", "LOW"]
     assert all("selling_pence" not in p for p in info["products"])
-    toolbar.save(db, staff, period="Week", chart="Area", compare=False, low=False)
+    toolbar.save(db, staff, period="Week", chart="Line", compare=False, low=False)
     again = auth.login(db, "Clerk", secret)
     prefs = toolbar.summary(db, again)
-    assert prefs["settings"] == dict(period="Week", chart="Area", compare=False, low=False)
+    assert prefs["settings"] == dict(period="Week", chart="Line", compare=False, low=False)
     assert prefs["count"] == 1 and prefs["products"][0]["code"] == "EMPTY"
-    assert toolbar.summary(db, owner)["settings"] == toolbar.DEFAULTS
+    assert toolbar.summary(db, owner)["settings"] == dict(toolbar.DEFAULTS, period="Year")
     assert toolbar.summary(db, owner)["count"] == 2
     assert all(e["username"] == "Clerk" for e in toolbar.recent(db, staff))
     events = toolbar.recent(db, owner)
@@ -162,7 +169,7 @@ help_center(st.session_state.engine, st.session_state.token)
     app.button[0].click().run()
     assert app.error and not admin.overview(db, owner)["messages"]
     app.text_input[0].set_value("a@x.test")
-    app.text_input[1].set_value("Question")
+    next(w for w in app.selectbox if w.label == "Subject").select("General question")
     app.text_area[0].set_value("Private example")
     app.button[0].click().run()
     assert "No email" in app.success[0].value

@@ -3,6 +3,8 @@
 import plotly.graph_objects as go
 import streamlit as st
 
+from app.components import visuals
+
 from app.services import churn
 
 
@@ -81,6 +83,9 @@ def render(engine, token):
     cards[0].metric("Customers", f"{len(rows):,}", border=True)
     for card, level in zip(cards[1:], ("High", "Medium", "Low")):
         card.metric(level + " risk", f"{sum(r['band']==level for r in rows):,}", border=True)
+    visuals.rings([(level + " risk", count, len(rows), f"{count:,} of {len(rows):,} scored")
+                   for level in ("High", "Medium", "Low")
+                   for count in [sum(r["band"] == level for r in rows)]])
     with st.expander("Global SHAP drivers across all eligible customers"):
         st.caption("Largest average effects by magnitude, before search and risk filters.")
         _drivers(data["importance"], False)

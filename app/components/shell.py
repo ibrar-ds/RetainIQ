@@ -1,5 +1,6 @@
 """Role-aware navigation and responsive layout."""
 
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -29,6 +30,7 @@ def select_page(name: str) -> None:
 def appearance() -> None:
     """Keep native theme handling for charts, dialogs, controls and grids."""
     st.html(Path(__file__).with_name("theme.html"), unsafe_allow_javascript=True)
+    st.html(Path(__file__).with_name("visuals.css"))
     st.html("""
     <style>
     .stMainBlockContainer {padding-top:3.75rem;max-width:1250px}
@@ -66,6 +68,24 @@ def appearance() -> None:
         background:var(--riq-logo) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20d%3D%22M10%2032L20%2021L26%2026L38%2013M28%2013H38V23%22%20stroke%3D%22white%22%20stroke-width%3D%224%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2233%22%20r%3D%224.5%22%20fill%3D%22%237BFFE3%22%2F%3E%3C%2Fsvg%3E") center/cover no-repeat;
     }
     [data-testid="stSidebar"] {color:var(--riq-text)}
+    .riq-account {
+        display:flex; align-items:center; gap:12px; padding:12px;
+        background:var(--riq-panel); border:1px solid var(--riq-line);
+        border-radius:14px; color:var(--riq-text);
+    }
+    .riq-avatar {
+        display:grid; place-items:center; flex:0 0 44px; height:44px; border-radius:50%;
+        background:var(--riq-active); color:var(--riq-accent);
+    }
+    .riq-avatar::before {
+        content:""; width:28px; height:28px; background:currentColor;
+        mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2028%2028%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M3%2023v-2a7%207%200%200%201%207-7h4%20M20%2013l6%202v4c0%203-3%206-6%207-3-1-6-4-6-7v-4z%20M17.5%2019l1.8%201.8%203.5-3.5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
+    }
+    .riq-account strong {font-size:1rem; overflow-wrap:anywhere}
+    .riq-account small {display:block; color:var(--riq-accent); font-weight:600}
+    [data-testid="stSidebar"] .st-key-logout button[kind] {
+        margin-top:4px; border:1px solid var(--riq-line); border-radius:10px;
+    }
     [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:var(--riq-muted)}
     [data-testid="stSidebar"] button[kind] > div,
     [data-testid="stSidebar"] button[kind] [data-has-shortcut] {
@@ -131,7 +151,11 @@ def navigation(user: Account, status: str) -> str:
                 on_click=select_page, args=(name,), key=f"nav_{name}",
             )
         st.divider()
-        st.text(f"{user.username} · {user.role}")
+        st.html(f"""
+        <div class="riq-account">
+          <span class="riq-avatar" aria-hidden="true"></span>
+          <div><strong>{escape(user.username)}</strong><small>{escape(user.role)}</small></div>
+        </div>""")
         if user.role == "Admin":
             st.caption(status)
         st.button("Sign out", icon=":material/logout:", key="logout", width="stretch")

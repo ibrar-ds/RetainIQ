@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from datetime import date
+import re
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.engine import Engine
@@ -11,6 +12,33 @@ from app.services import auth
 STATUSES = ("Normal", "Low", "Critical", "Inactive")
 OPTIONAL = ("brand", "barcode", "shelf", "supplier", "notes", "expiry")
 MAX_UNITS = 1_000_000_000
+
+_CATEGORIES = {
+    "Eggs": "egg eggs",
+    "Bakery": "bread bun buns cake cakes loaf croissant",
+    "Snacks": "chips biscuit biscuits chocolate crackers",
+    "Frozen food": "frozen",
+    "Dairy": "milk cheese yogurt yoghurt butter cream",
+    "Beverages": "tea coffee juice water cola soda",
+    "Groceries": "rice flour sugar salt oil pasta lentils",
+    "Fruit and vegetables": "apple apples banana bananas tomato tomatoes potato potatoes onion onions",
+    "Personal care": "soap shampoo toothpaste deodorant",
+    "Household": "detergent cleaner broom",
+    "Stationery": "notebook pen pencil eraser marker",
+    "Clothing": "shirt trousers jeans socks",
+    "Electronics": "charger laptop keyboard headphones",
+    "Accessories": "bag purse wallet",
+}
+
+
+def suggested_category(name, catalogue):
+    """Prefer a consistent saved category. Leave unfamiliar products for manual selection."""
+    name = name.strip().casefold()
+    labels = {r["category"] for r in catalogue if r["active"] and r["name"].casefold() == name}
+    if labels:
+        return next(iter(labels)) if len(labels) == 1 else ""
+    words = set(re.findall(r"[^\W\d_]+", name))
+    return next((label for label, terms in _CATEGORIES.items() if words.intersection(terms.split())), "")
 
 
 @contextmanager

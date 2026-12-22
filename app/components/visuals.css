@@ -1,0 +1,33 @@
+.riq-rings, .riq-bars, .riq-radial {
+    display:grid; gap:16px; color:var(--riq-text); font-size:.92rem;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));
+}
+.riq-progress-card, .riq-progress-line, .riq-radial {
+    padding:18px; border:1px solid var(--riq-line); border-radius:14px;
+    background:var(--riq-panel);
+}
+.riq-progress-card {display:flex; align-items:center; gap:14px}
+.riq-progress-card > div:last-child {flex:1; min-width:0; overflow-wrap:anywhere}
+.riq-rings {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.riq-rings small, .riq-bars small, .riq-radial small {
+    display:block; color:var(--riq-muted); margin-top:4px; font-size:.82rem;
+}
+.riq-rings strong, .riq-bars strong, .riq-radial strong {font-variant-numeric:tabular-nums}
+.riq-circle, .riq-arc {
+    border-radius:50%; background:conic-gradient(var(--paint) var(--fill),rgba(130,150,175,.21) 0);
+}
+.riq-circle {padding:8px; flex:none; min-width:92px; aspect-ratio:1; display:grid}
+.riq-circle strong {
+    display:grid; place-items:center; padding:0 6px; background:var(--riq-panel); border-radius:50%;
+}
+.riq-progress-line > div:first-child {display:flex; justify-content:space-between; gap:10px}
+.riq-track {height:10px; border-radius:10px; background:rgba(130,150,175,.21); margin:12px 0 8px}
+.riq-track div {height:100%; border-radius:inherit}
+.riq-radial {grid-template-columns:1fr 1.4fr; align-items:center}
+.riq-orbit {width:min(100%,202px); aspect-ratio:1; position:relative; margin:auto}
+.riq-arc {position:absolute; mask:radial-gradient(closest-side, transparent calc(100% - 16px), black calc(100% - 15px))}
+.riq-key {display:grid; gap:16px}
+@media(max-width:650px) {
+    .riq-radial {grid-template-columns:1fr}
+    .riq-circle {min-width:80px}
+}

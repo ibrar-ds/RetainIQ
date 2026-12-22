@@ -15,7 +15,18 @@ After signing in, use the three icons beside Theme. Open a panel to refresh its 
 
 - **Alerts** lists up to eight active Live shop products, empty stock first. The amber dot indicates a current stock issue. Low stock means a positive quantity at or below the item's reorder level. Open Inventory for the full list. These alerts are independent of the selected dashboard source and date.
 - **Recent activity** shows the latest ten recorded events in UTC. Admin sees activity across the shop. Staff see only events linked to their own account. Detailed audit records remain under Users and settings for Admin.
-- **Quick settings** saves your default Dashboard and Revenue period, chart and comparison preference. You can also mute low-stock alerts. Empty-stock warnings stay enabled. Your choices are tied to your account. Admin can open Users and shop settings for shared defaults and backups.
+- **Quick settings** saves your default Dashboard and Revenue period, chart and comparison preference. You can also mute low-stock alerts. Empty-stock warnings stay enabled. Pie is the default for new accounts and replaces any saved Area choice. Existing Bar or Line preferences are preserved. Your choices are tied to your account. Admin can open Users and shop settings for shared defaults and backups.
+
+## Reading the visuals
+
+On **Dashboard**, sign in as Admin and choose **Workbook**. Under **World map**, select Revenue, Customers, Orders or Churn risk. The map uses the current date range and category. Hover for values, use the zoom controls and drag to pan. Country details include unmatched labels. Revenue includes refunds. Customers count identified buyers once per invoice country. Risk averages available saved scores for those buyers, using the displayed scoring cutoff. Live shop and CSV lack reliable invoice countries.
+
+The local map uses Natural Earth data from [world-atlas 2.0.2](https://github.com/topojson/world-atlas) at 110m, with smaller territories from 50m. Jersey and Guernsey are grouped as Channel Islands. See [license](../app/components/world-atlas-LICENSE.txt).
+
+- **Dashboard** shows the share of time slots with orders and positive net sales. First purchases use purchase orders as the denominator. As Admin, clear the category filter and open **Set sales targets**. Save full-period goals for this source and calendar period. Zero disables an individual goal. The bar stops at 100% while the label keeps the actual percentage.
+- **Revenue** shows current and previous results with **Compare periods** on. A dash means the change cannot be calculated.
+- **Churn risk** uses all scored customers before search and risk filters. **Inventory insights** uses the filtered product list. Each bar excludes unknown inputs. Workbook stock requires simulation and is labelled accordingly.
+- **Reports** shows concentric bars for matching records across the entire filtered report, independent of the preview limit. Each ring has its own denominator. Workbook bills have no recorded payment status.
 
 ## Daily tasks
 
@@ -104,3 +115,11 @@ Use a licensed local workbook in the expected two-sheet format. Configure the lo
 ```
 
 Check the [audit definitions](DATA_DICTIONARY.md), [feature cutoffs](CHURN_FEATURES.md), [training report](CHURN_TRAINING.md) and [forecast backtests](FORECAST.md). As Admin select Workbook and the matching app date. Use Refresh scores on Churn risk and Refresh Predictions on Forecast. Check versions and stale warnings. A different dataset or cutoff can change eligibility and scores. Keep all outputs local. Load only trusted artifacts.
+
+## Editable suggestions
+
+Click to select a suggestion or type a new value and press Enter. Save the form to apply it. Inventory reuses active items' names, categories, brands, units, shelves and supplier entries. Product searches suggest matching catalogue names. Stock adjustment reasons, customer block and unblock reasons, new customer cities and support subjects use separate starter lists. Custom entries in these fields apply to that record only.
+
+## Finding and editing inventory items
+
+In Add item, enter an existing code or choose an exact active name with the code blank. Select the matching code if several products share the name. Review the loaded details and click Save changes to update the item. Enter never saves a product. Use Adjust stock for deliveries. For a new variant enter its new code first. Category suggestions use saved categories and common product keywords. Select or type a different category as needed. Barcode is optional. Lead time is the number of days between ordering and receiving stock.

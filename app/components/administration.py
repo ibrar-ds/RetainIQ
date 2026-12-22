@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from functools import partial
 
 import streamlit as st
+from app.components.suggestions import editable
 
 from app.services import admin, auth, contact_mail
 
@@ -119,7 +120,7 @@ def help_center(engine, token):
             st.caption("Local Admin inbox only. Email is not configured. Never enter passwords.")
         with st.form("contact_form"):
             email = st.text_input("Your email", max_chars=254)
-            subject = st.text_input("Subject", max_chars=120)
+            subject = editable(st, "Subject", "subject")
             body = st.text_area("Message", max_chars=2000)
             if st.form_submit_button("Save and email Admin" if mail else "Save local message"):
                 try:

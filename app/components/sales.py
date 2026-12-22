@@ -4,6 +4,7 @@ from uuid import uuid4
 from hashlib import sha256
 
 import streamlit as st
+from app.components.suggestions import editable
 
 from app.services import history_csv, inventory, sales
 from app.components.shell import select_page
@@ -29,7 +30,7 @@ def _customer(engine, token):
         a, b = st.columns(2)
         code = a.text_input("Customer code *", max_chars=48)
         details = dict(name=b.text_input("Full name *"), phone=a.text_input("Phone *"),
-                       location=b.text_input("Location *"), email=a.text_input("Email (optional)"))
+                       location=editable(b, "Location *", "location"), email=a.text_input("Email (optional)"))
         return code, details
 
 

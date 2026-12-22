@@ -1,6 +1,9 @@
 """Inventory planning for active products."""
 
 import streamlit as st
+from app.components.suggestions import editable
+
+from app.components import visuals
 
 from app.services import insights
 
@@ -60,10 +63,18 @@ def render(engine, token):
             filters["Class " + level] = [r for r in rows if r["abc"] == level]
     a, b = st.columns([1, 2])
     view = a.selectbox("View", list(filters), key=f"stock_view_{source}")
-    query = b.text_input("Find product by name or code", max_chars=120).strip().casefold()
-    selected = [_display(r, data["admin"], simulate) for r in filters[view]
+    query = editable(b, "Find product by name or code", "search",
+                     saved=(r["name"] for r in filters[view]),
+                     placeholder="Choose a product or type to search").strip().casefold()
+    matched = [r for r in filters[view]
                 if query in r["name"].casefold() or query in r["code"].casefold()]
-    if selected:
+    if matched:
+        indicators = visuals.availability(matched)
+        if indicators:
+            st.markdown("**Simulated stock availability**" if simulate else "**Stock availability**")
+            st.caption("Based on matching products. Each bar excludes missing values.")
+            visuals.bars(indicators)
+        selected = [_display(r, data["admin"], simulate) for r in matched]
         st.dataframe(selected, width="stretch", hide_index=True, height=390)
     else:
         st.info("No matching products with sufficient data for this view.")

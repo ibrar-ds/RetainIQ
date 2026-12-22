@@ -5,6 +5,8 @@ from functools import partial
 
 import streamlit as st
 
+from app.components import visuals
+
 from app.services import reports
 from app.services.analytics import SOURCES
 from app.services.admin import preferences
@@ -42,13 +44,17 @@ def render(engine, token):
     elif kind == "Sales":
         st.caption("Daily totals include returns and anonymous sales. No customer details are shown.")
     try:
-        rows = reports.preview(engine, token, filters)
+        rows, indicators = reports.overview(engine, token, filters)
     except ValueError as exc:
         st.error(str(exc))
         return
     if not rows:
         st.info("No matching records. Check the source and filters.")
         return
+    if indicators:
+        st.markdown(f"**{kind} overview**")
+        st.caption("All matching records with known values. Rings are listed from outside to inside.")
+        visuals.radial(indicators)
     st.caption("Preview of the first 20 rows. Downloads include all matching records."
                if len(rows) > 20 else f"Matching rows · {len(rows)}")
     st.dataframe([dict(zip(reports.HEADERS[kind], r)) for r in rows[:20]],

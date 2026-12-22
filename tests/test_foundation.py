@@ -47,6 +47,15 @@ def submit(app, username, password):
     assert not app.exception
 
 
+def test_field_suggestions():
+    from app.components.suggestions import choices
+    assert choices("category", ["dairy", None, "Tea", " tea "], "DAIRY")[:2] == ["DAIRY", "Tea"]
+    assert choices("unit", ["Pack"]).count("Pack") == 1
+    assert "Milk" in choices("name") and "Milk" not in choices("unit")
+    assert choices("search", ["New item"]) == ["New item"]
+    assert not set(choices("block")).intersection(choices("unblock"))
+
+
 def test_navigation_without_data(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DATABASE", tmp_path / "demo.db")
     monkeypatch.setenv("RETAINIQ_WORKBOOK", str(tmp_path / "missing.xlsx"))
@@ -74,20 +83,20 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             assert any("Cost price" in widget.label for widget in app.text_input)
             for label, value in [("Item code *", "A1"), ("Item name *", "Bag"),
                                  ("Category *", "Travel"), ("Selling price (£) *", "12.99")]:
-                next(w for w in app.text_input if w.label == label).set_value(value)
+                next(w for w in [*app.text_input, *app.selectbox] if w.label == label).set_value(value)
             next(b for b in app.main.button if b.label == "Save item").click().run()
             assert not app.exception and app.success
             assert app.dataframe[0].value.iloc[0]["Status"] == "Critical"
             next(w for w in app.number_input if w.label == "Quantity change").set_value(7)
-            next(w for w in app.text_input if w.label == "Reason").set_value("Received")
+            next(w for w in app.selectbox if w.label == "Reason").select("Stock received")
             next(b for b in app.main.button if b.label == "Apply adjustment").click().run()
             assert not app.exception and app.dataframe[0].value.iloc[0]["Stock"] == 7
         elif page == "Sales entry":
             app.radio[1].set_value("New customer").run()
             for label, value in [("Customer code *", "C01"), ("Full name *", "Test Customer"),
-                                 ("Phone *", "0123456789"), ("Location *", "Test"),
+                                 ("Phone *", "0123456789"), ("Location *", "Islamabad"),
                                  ("Amount paid (£)", "10")]:
-                next(w for w in app.text_input if w.label == label).set_value(value)
+                next(w for w in [*app.text_input, *app.selectbox] if w.label == label).set_value(value)
             app.multiselect[0].set_value(["A1"]).run()
             assert not app.exception
             next(b for b in app.main.button if b.label == "Save bill").click().run()
@@ -124,11 +133,11 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             app.radio[0].set_value("All bills").run()
             assert not app.exception and app.dataframe[0].value.iloc[0]["Status"] == "Paid"
             app.radio[0].set_value("Customer ledger").run()
-            next(w for w in app.text_input if w.label == "Reason").set_value("Review")
+            next(w for w in app.selectbox if w.label == "Reason").select("Account review")
             next(b for b in app.main.button if b.label == "Block customer").click().run()
             assert not app.exception and app.info and not app.metric
             app.radio[0].set_value("Blocked").run()
-            next(w for w in app.text_input if w.label == "Reason").set_value("Cleared")
+            next(w for w in app.selectbox if w.label == "Reason").select("Review completed")
             next(b for b in app.main.button if b.label == "Unblock customer").click().run()
             assert not app.exception and app.info and app.success
         elif page == "Users and settings":
@@ -153,7 +162,13 @@ def test_navigation_without_data(tmp_path, monkeypatch):
     staff.run()
     assert not staff.exception and not staff.metric and not staff.sidebar.button
     assert staff.subheader[0].value == "Sign in"
+    current = app.title[0].value
     app.button(key="logout").click().run()
+    assert app.button(key="confirm_logout") and app.sidebar.button
+    app.button(key="cancel_logout").click().run()
+    assert not app.exception and app.title[0].value == current
+    app.button(key="logout").click().run()
+    app.button(key="confirm_logout").click().run()
     assert not app.exception and not app.sidebar.button
     assert app.subheader[0].value == "Sign in"
     assert not (tmp_path / "missing.xlsx").exists()

@@ -62,6 +62,18 @@ def account_form(engine: Engine, *, staff: bool = False) -> None:
             st.error("Access denied. Reload and sign in again.")
 
 
+@st.dialog("Sign out of RetainIQ?", icon=":material/logout:")
+def confirm_sign_out(engine: Engine, token: str) -> None:
+    st.write("Are you sure you want to sign out? Any unsaved changes will be lost.")
+    cancel, confirm = st.columns(2)
+    if cancel.button("Cancel", key="cancel_logout", width="stretch"):
+        st.rerun()
+    if confirm.button("Yes, sign out", key="confirm_logout", type="primary", width="stretch"):
+        auth.logout(engine, token)
+        st.session_state.clear()
+        st.rerun()
+
+
 def main() -> None:
     st.set_page_config(page_title="RetainIQ", page_icon=":material/trending_up:", layout="wide")
     appearance()
@@ -77,10 +89,6 @@ def main() -> None:
                 st.info("Account updated. Sign in again.")
             account_form(engine)
         return
-    if st.session_state.get("logout"):
-        auth.logout(engine, token)
-        st.session_state.clear()
-        st.rerun()
     page = st.session_state.get("page", "Dashboard")
     try:
         user = auth.require(engine, token, page)
@@ -91,6 +99,8 @@ def main() -> None:
         st.rerun()
     status = workbook_status(workbook_path()) if user.role == "Admin" else ""
     navigation(user, status)
+    if st.session_state.get("logout"):
+        confirm_sign_out(engine, token)
     st.title(page, anchor="main-content")
     st.caption(PAGES[page][2])
     if page != "Sales entry":
