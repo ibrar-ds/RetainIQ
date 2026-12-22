@@ -507,3 +507,9 @@ Project venv python -m pytest -q --tb=short tests/test_forecast.py tests/test_fo
 Updated app/components/insights.py, app/components/visuals.css and tests/test_insights.py. Added out-of-stock count and filtered comparisons for up to five suggested orders or top sellers. Missing prior sales and unknown workbook stock remain distinct from zero. Simulation stays labelled. No changes to stock calculations or writes.
 
 Project venv python -m pytest -q --tb=short tests/test_insights.py tests/test_foundation.py tests/test_inventory.py tests/test_reports.py passed 35 tests. Chrome verified a temporary shop on Default and White at 1366px and Black at 390px, including mobile chart switching. Manual check pending for actual shop products. Next page is Reports. Remote publication awaits approval.
+
+## Reports redesign
+
+Updated app/components/reports.py, app/services/reports.py, docs/REPORTS.md and tests/test_reports.py. Overview totals cover every filtered row while the preview displays up to 20. Forecast product units remain separate from aggregate units. Unknown workbook payments and stock stay unknown. Downloads still recheck Admin access.
+
+Project venv python -m pytest -q --tb=short tests/test_reports.py tests/test_foundation.py tests/test_integration.py passed 24 tests. Chrome verified synthetic sales on Default and White at 1366px and Black at 390px including mobile Excel and CSV downloads and the breakdown. The first browser attempt timed out selecting the source, then passed after waiting for the Reports page. Manual check pending for actual Workbook reports. Next page is Users and settings. Publication awaits approval.

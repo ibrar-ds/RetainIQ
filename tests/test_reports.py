@@ -27,6 +27,26 @@ def test_overview(shop, monkeypatch):
     monkeypatch.setattr(r, "_records", lambda *_: ((i, 1, 1, i) for i in range(30)))
     rows, indicators = r.overview(db, token, r.Filters("Sales", "live"))
     assert len(rows) == 21 and indicators[0][1:3] == (29, 30)
+    result = r.summary(db, token, r.Filters("Sales", "live"))
+    assert result.count == 30 and result.totals["Net sales"] == 435
+
+
+def test_filtered_totals(shop):
+    db, token, staff = shop
+    def totals(kind, code=""):
+        return r.summary(db, token, r.Filters(kind, "live", code=code)).totals
+    with pytest.raises(PermissionError):
+        r.summary(db, staff, r.Filters("Sales", "live"))
+    assert totals("Customer ledger")["Balance"] == Decimal("14.68")
+    assert totals("Unpaid bills")["Paid"] == 10
+    assert totals("Forecast") == {"Estimated units": 8.5, "Estimated sales": 40.9}
+    assert totals("Forecast", "0007") == {"Product units": 8.5}
+    assert totals("Churn") == {"High risk": 0, "Estimated exposure": 600}
+    assert totals("Inventory") == {"Active products": 1, "Out of stock": 0}
+    with db.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO products(source,code) VALUES ('retail_ii','X')")
+    result = r.summary(db, token, r.Filters("Inventory", "retail_ii"))
+    assert "Out of stock" not in result.totals
 
 
 DAY = date(2024, 2, 29)

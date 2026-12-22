@@ -155,22 +155,57 @@ def _indicators(kind, row):
             if row[7] != "Unknown"}
 
 
-def overview(engine, token, filters):
-    """Count the full filtered report while retaining only the preview."""
+@dataclass
+class Summary:
+    rows: list
+    indicators: list
+    count: int
+    totals: dict
+
+
+def _measures(kind: str, row: tuple) -> dict:
+    if kind == "Sales":
+        return {"Bills": row[1], "Net units": row[2], "Net sales": row[3]}
+    if kind == "Inventory":
+        return {"Active products": int(row[9]),
+                "Out of stock": None if row[4] is None else int(row[4] == 0)}
+    if kind == "Churn":
+        return {"High risk": int(row[7] == "High"), "Estimated exposure": row[9]}
+    if kind == "Forecast":
+        # Product forecasts are independent of the shop-wide units estimate.
+        label = {"Revenue": "Estimated sales", "Units": "Estimated units",
+                 "Products": "Product units"}[row[4]]
+        return {label: row[9] if row[4] == "Revenue" else row[8]}
+    return {"Net purchases": row[4], "Paid": row[5], "Balance": row[6]}
+
+
+def summary(engine, token, filters: Filters) -> Summary:
+    """Aggregate the full filtered report while retaining only the preview."""
     auth.require(engine, token, "Reports")
     _validate(filters)
-    if filters.source == "retail_ii" and filters.report in ("Customer ledger", "Unpaid bills"):
-        return preview(engine, token, filters), []
-    rows, counts = [], {}
+    rows, counts, totals = [], {}, {}
+    count = 0
     for row in _records(engine, token, filters):
+        count += 1
         if len(rows) < 21:
             rows.append(row)
+        for label, value in _measures(filters.report, row).items():
+            if label == "Product units" and not filters.code:
+                continue
+            if value is not None:
+                totals[label] = totals.get(label, 0) + value
         for label, matches in _indicators(filters.report, row).items():
             if matches is not None:
                 n, total = counts.get(label, (0, 0))
                 counts[label] = (n + int(matches), total + 1)
-    return rows, [(label, n, total, f"{n:,} of {total:,} records")
+    indicators = [(label, n, total, f"{n:,} of {total:,} records")
                   for label, (n, total) in counts.items()]
+    return Summary(rows, indicators, count, totals)
+
+
+def overview(engine, token, filters):
+    result = summary(engine, token, filters)
+    return result.rows, result.indicators
 
 
 def preview(engine, token, filters):

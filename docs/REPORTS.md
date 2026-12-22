@@ -11,6 +11,8 @@ Sign in as Admin and open Reports. Select the report and source. Dates include b
 | Churn | Latest saved scores for unblocked customers. Filter by cutoff and optional customer code. CSV probabilities range from 0 to 1. Excel displays percentages. |
 | Forecast | Latest saved estimates by target date. Revenue in GBP and total units have separate rows. Product code selects only that product's units. Avoid summing total units with product estimates. |
 
+Overview cards cover all matching records, including those beyond the preview. Open the breakdown to see percentages based on known values. The inventory count for out-of-stock items includes only recorded zeros. The forecast overview shows shop totals unless you enter an exact product code, in which case it shows that product's estimated units.
+
 Workbook and Live shop are separate. CSV history supports daily sales and both bill reports. Prediction reports include model version and stale status. Refresh stale estimates before making decisions.
 
 ## Handling files
