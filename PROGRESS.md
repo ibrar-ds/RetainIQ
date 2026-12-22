@@ -495,3 +495,9 @@ Project venv python -m pytest -q --tb=short tests/test_churn_page.py tests/test_
 Updated app/components/customers.py, app/components/visuals.css and tests/test_customers.py. Ranked purchase bars open the chosen account directly. Account totals cover all dates, the list summary covers displayed bills and receipt totals cover one bill. No schema or payment logic changes.
 
 Project venv python -m pytest -q --tb=short tests/test_customers.py tests/test_foundation.py tests/test_sales.py tests/test_integration.py passed 23 tests. Chrome checked synthetic rankings in Default and White at 1366px and Black at 390px, then opened the second ledger and settled a temporary bill on mobile. Manual review pending for Workbook and Live shop. Next design review is Forecast. Remote publication awaits approval.
+
+## Forecast redesign
+
+Updated app/components/forecast.py, app/components/visuals.css and tests/test_forecast.py. Added line and bar views, daily average, first peak and prior 30-day comparison. Short histories omit direction and nonpositive baselines omit percentage change. Training, saved estimates and role rules are unchanged.
+
+Project venv python -m pytest -q --tb=short tests/test_forecast.py tests/test_foundation.py tests/test_insights.py tests/test_reports.py passed 28 tests with 12 upstream Prophet warnings. Chrome switched charts on synthetic saved predictions, checking Default and White at 1366px and Black at 390px. Manual check pending for Workbook product estimates. Next page is Inventory insights. Publication awaits approval.

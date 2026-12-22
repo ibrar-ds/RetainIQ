@@ -9,11 +9,23 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app.db.database import engine_for, migrate
+from app.components.forecast import _comparison
 from app.ml import forecasting as f
 from app.services import auth, forecast
 
 DAY = timedelta(days=1)
 START = date(2020, 1, 1)
+
+
+def test_comparison_uses_complete_periods():
+    item = dict(target="Units", history=[500] + [2]*30, estimates=[3]*30)
+    assert "60.0 units" in _comparison(item) and "+50.0%" in _comparison(item)
+    item.update(target="Revenue", history=[0]*30)
+    assert "£0.00" in _comparison(item) and "%" not in _comparison(item)
+    item.update(history=[-1]*30)
+    assert "%" not in _comparison(item)
+    item.update(history=[1]*29)
+    assert "No 30-day comparison" in _comparison(item)
 
 
 def test_calendar_and_zeros():
@@ -97,4 +109,12 @@ render(st.session_state.engine, st.session_state.token)
         assert not app.exception and len(app.get("plotly_chart")) == 1
         assert bool(app.button) == (token == admin)
         assert len(app.metric) == (2 if token == admin else 1)
+        assert ("Revenue" in app.selectbox[1].options) == (token == admin)
+        app.selectbox[1].select("A · Bag").run()
+        app.radio[0].set_value("Bar").run()
+        assert not app.exception and len(app.get("plotly_chart")) == 1
+        assert any("Same estimate every day" in c.value for c in app.caption)
+        assert app.dataframe[-1].value.iloc[0]["Direction"] == "Short history"
+        if token == staff:
+            assert all("£" not in c.value for c in app.caption)
     engine.dispose()

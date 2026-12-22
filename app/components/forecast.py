@@ -15,26 +15,56 @@ HELP = {
 }
 
 
-def _chart(item, dates, cutoff):
+def _amount(value: float, revenue: bool) -> str:
+    return f"£{value:,.2f}" if revenue else f"{value:,.1f} units"
+
+
+def _comparison(item: dict) -> str:
+    history = item["history"][-30:]
+    if len(history) < 30:
+        return f"Only {len(history)} recorded days · No 30-day comparison"
+    previous = sum(history)
+    amount = _amount(previous, item["target"] == "Revenue")
+    label = f"Previous 30 days · {amount}"
+    if previous <= 0:
+        return label
+    change = (sum(item["estimates"]) - previous) / previous
+    return f"{label} · {change:+.1%} estimated change"
+
+
+def _chart(item, dates, cutoff, style):
     history = item["history"]
     past = [date.fromisoformat(cutoff)-timedelta(days=i) for i in reversed(range(len(history)))]
     fig = go.Figure()
-    fig.add_scatter(x=past, y=history, name="Recorded", mode="lines", line_color="#2268b5")
-    fig.add_scatter(x=dates, y=item["estimates"], name="Estimate", mode="lines",
-                    line=dict(color="#b85216", dash="dash"))
-    fig.update_layout(height=340, margin=dict(l=0, r=10, b=0, t=30),
-                      yaxis_title="Net sales (£)" if item["target"] == "Revenue" else "Units",
-                      legend=dict(orientation="h", y=1.12), hovermode="x unified")
+    revenue = item["target"] == "Revenue"
+    for name, days, values, color in (("Recorded", past, history, "#5284ED"),
+                                      ("Estimate", dates, item["estimates"], "#0DACA0")):
+        args = dict(x=days, y=values, name=name, marker_color=color,
+                    hovertemplate="£%{y:,.2f}" if revenue else "%{y:,.1f} units")
+        if style == "Bar":
+            fig.add_bar(**args)
+        else:
+            fig.add_scatter(**args, mode="lines+markers" if len(days) == 1 else "lines",
+                            line=dict(color=color, width=3,
+                                      dash="dash" if name == "Estimate" else "solid"))
+    fig.add_vline(x=cutoff + " 12:00:00", line_dash="dot", line_color="#889AB0")
+    fig.update_layout(height=340, margin=dict(l=0, r=10, b=0, t=40),
+                      yaxis_title="Net sales (£)" if revenue else "Units",
+                      xaxis=dict(type="date", tickformat="%d %b", nticks=5, hoverformat="%d %b %Y"),
+                      legend=dict(orientation="h", y=1.16), hovermode="x unified")
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
 def render(engine, token):
-    source = st.selectbox("Source", list(forecast.SOURCES), format_func=forecast.SOURCES.get,
-                          key="forecast_source")
-    data = forecast.snapshot(engine, token, source)
+    with st.container(horizontal=True, vertical_alignment="bottom"):
+        source = st.selectbox("Source", list(forecast.SOURCES), format_func=forecast.SOURCES.get,
+                              key="forecast_source")
+        data = forecast.snapshot(engine, token, source)
+        refresh = data["admin"] and st.button(
+            "Refresh Predictions", type="primary", icon=":material/refresh:",
+            help="Publish the latest offline forecast and refresh churn scores.")
     if data["admin"]:
-        if st.button("Refresh Predictions", type="primary",
-                     help="Publish the latest offline forecast and refresh churn scores."):
+        if refresh:
             with st.spinner("Updating forecasts and churn estimates…"):
                 for ok, message in forecast.refresh_predictions(engine, token, source):
                     (st.success if ok else st.warning)(message)
@@ -56,32 +86,52 @@ def render(engine, token):
         st.caption("The final workbook day ends at 12:50. Partial totals can affect estimates.")
     products = [r for r in data["series"] if r["target"] == "Products"]
     totals = [r for r in data["series"] if r["target"] != "Products"]
-    for col, item in zip(st.columns(len(totals)), totals):
-        total = sum(item["estimates"])
-        if item["target"] == "Revenue":
-            col.metric("Estimated net sales", f"£{total:,.2f}", border=True)
-        else:
-            col.metric("Estimated units sold", f"{total:,.1f}", border=True)
+    with st.container(key="forecast_summary"):
+        for col, item in zip(st.columns(len(totals)), totals):
+            total = sum(item["estimates"])
+            with col.container(border=True):
+                if item["target"] == "Revenue":
+                    st.metric("Estimated net sales", f"£{total:,.2f}")
+                else:
+                    st.metric("Estimated units sold", f"{total:,.1f}")
+                st.caption(_comparison(item))
     labels = {r["target"]: r for r in totals}
     labels.update({f"{r['code']} · {r['name']}": r for r in products})
-    item = labels[st.selectbox("Daily history and estimates", list(labels))]
-    _chart(item, dates, data["cutoff"])
-    if data["admin"]:
-        st.caption(f"{item['method']} · {HELP[item['method']]}")
-    st.caption("Missing days count as zero. No validated uncertainty interval is available.")
+    with st.container(border=True):
+        a, b = st.columns([3, 1])
+        item = labels[a.selectbox("Daily history and estimates", list(labels))]
+        style = b.radio("Chart", ["Line", "Bar"], horizontal=True)
+        estimates = item["estimates"]
+        revenue = item["target"] == "Revenue"
+        peak = max(estimates)
+        summary = f"Daily average · {_amount(sum(estimates)/len(estimates), revenue)}"
+        if peak == min(estimates):
+            summary += " · Same estimate every day"
+        else:
+            summary += f" · First peak · {_amount(peak, revenue)} on {dates[estimates.index(peak)]}"
+        st.caption(summary)
+        _chart(item, dates, data["cutoff"], style)
+        if data["admin"]:
+            st.caption(f"{item['method']} · {HELP[item['method']]}")
+        st.caption("Missing days count as zero. No validated uncertainty interval is available.")
     with st.expander("All 30 daily estimates"):
         st.dataframe([{"Date": d, "Estimate": v} for d, v in zip(dates, item["estimates"])],
                      hide_index=True, width="stretch")
     if products:
-        st.subheader("Product direction")
-        st.caption("Top products by units sold over 90 days. Next 30 days compared with the "
-                   "previous 30. A shorter history can understate earlier demand.")
+        st.subheader("Product direction", anchor=False)
+        st.caption("Top products by units sold over 90 days. Bars compare estimated units. "
+                   "Direction requires 30 days of history. Product and overall estimates are independent.")
         table = []
         for r in sorted(products, key=lambda s: -s["change"]):
-            delta = round(r["change"], 1)
+            delta = round(r["change"], 1) if len(r["history"]) >= 30 else None
             table.append({"Code": r["code"], "Product": r["name"],
-                          "Previous units": sum(r["history"][-30:]),
+                          "Previous units": sum(r["history"][-30:]) if delta is not None else None,
                           "Estimated units": round(sum(r["estimates"]), 1),
-                          "Change": delta, "Direction": "Rising" if delta > 0 else
+                          "Change": delta, "Direction": "Short history" if delta is None else
+                          "Rising" if delta > 0 else
                           "Falling" if delta < 0 else "Flat"})
-        st.dataframe(table, hide_index=True, width="stretch")
+        maximum = max(1, max(row["Estimated units"] for row in table))
+        st.dataframe(table, hide_index=True, width="stretch", column_config={
+            "Estimated units": st.column_config.ProgressColumn(
+                "Estimated units", min_value=0, max_value=maximum, format="%.1f"),
+        })
