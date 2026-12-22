@@ -427,3 +427,43 @@ The user approved publication of the review before the fresh clone.
 Manual check — follow the CSV exercise in the isolated clone. Viva — What does the clone test demonstrate? Committed code and declared dependencies support a synthetic shop without the developer's local data.
 Suggested commits — ci: pin Node 24 actions for Windows verification and docs: record verified setup and five-minute handover
 End of numbered roadmap. No further publication without approval.
+
+## Local pie chart revision
+
+Replaced Area with Pie on Dashboard, Revenue and Quick settings. Existing saved Area preferences resolve to Pie without changing other preferences. Average order value stays on Bar or Line. Negative groups use Bar and periods without a positive total have no pie. Updated app/components/analytics.py, app/services/toolbar.py, tests/test_admin.py, tests/test_analytics_dashboard.py, README.md and docs/GUIDE.md.
+
+The project venv passed python -m pip check and python -m pytest -q --tb=short (72 passed, 12 upstream warnings). A Chrome probe using tests/browser_smoke.py with synthetic CSV sales verified default pies on both pages, removal of Area, switching to Line and back, and desktop and narrow layouts. Manual check — open Dashboard, choose Month and compare the weekday percentages. Left uncommitted and unpublished at the user's request.
+
+## Local analytics visuals
+
+Added progress rings, stock and goal bars, period comparison and radial report summaries. Updated app/components/{visuals.py,visuals.css,shell.py,analytics.py,churn.py,insights.py,reports.py}, app/services/{analytics.py,reports.py}, tests/{test_analytics_dashboard.py,test_reports.py} and docs/GUIDE.md. Goals use existing settings. No schema migration.
+
+Project venv python -m pip check passed. python -m pytest -q --tb=short passed 74 tests with 12 Prophet warnings. Isolated Chrome checks covered 21 of 30 orders, the revenue comparison, all 65 sales records in Reports, two stock products and dashboard layouts at 1366 and 390 pixels. Manual check — set a monthly target as Admin and change the period. No blockers or further numbered step. No commit or push requested.
+
+## Workbook world map
+
+Added app/components/world.py, world.geojson and world-atlas-LICENSE.txt, app/services/geography.py, Dashboard integration, docs/GUIDE.md and tests/test_analytics_dashboard.py. Project venv python -m pytest tests/test_analytics_dashboard.py tests/test_churn_page.py -q --tb=short passed 12 tests. Isolated Chrome probe checked four metric options and rendering with Plotly CDN blocked. Synthetic data had no saved risk scores. Manual check on Workbook with saved scores remains. Local server health OK. No commit, push or next step.
+
+## Editable field suggestions
+
+Updated app/components/suggestions.py, inventory.py, insights.py, sales.py, customers.py, administration.py, tests/test_foundation.py, tests/test_admin.py and docs/GUIDE.md. Project venv python -m pytest -q --tb=short tests/test_foundation.py tests/test_admin.py tests/test_insights.py tests/test_inventory.py tests/test_sales.py tests/test_customers.py passed 33 tests. Chrome with an isolated database verified new typed entries and reuse after saving. Manual check — open Add item and type a new category followed by Enter. No blockers, commit, push or next roadmap step.
+
+## Sidebar account and sign-out confirmation
+
+Updated app/components/shell.py, app/main.py, tests/test_foundation.py and tests/browser_smoke.py. Project venv python -m pytest tests/test_foundation.py tests/test_auth.py -q --tb=short passed 12 tests. An isolated Chrome check verified the account icon, Cancel and Escape on Inventory and return to sign-in after confirmation. Manual check — open Sign out, then Cancel. No blockers, commit or push.
+
+## Inventory field cleanup
+
+Removed barcode entry and lookup in app/components/inventory.py and app/services/inventory.py. Updated README.md, docs/TRACEABILITY.md and tests/test_inventory.py. Legacy values remain untouched. Project venv python -m pytest -q --tb=short tests/test_inventory.py tests/test_foundation.py tests/test_sales.py tests/test_insights.py passed 23 tests. Manual check — open Add item and Edit item and search by code or name. Other field changes await user approval. No commit or push.
+
+## Inventory lookup and categories
+
+Updated app/components/inventory.py, app/components/suggestions.py, app/services/inventory.py, tests/test_inventory.py and docs/GUIDE.md. Barcode is optional again. The project venv ran python -m pytest -q --tb=short tests/test_inventory.py tests/test_foundation.py tests/test_sales.py tests/test_insights.py with 24 passing tests. Isolated Chrome verified suggested Dairy for Milk, saved category override, code and name lookup and the open panel after Enter. Manual check — load an existing item without saving and verify current stock. No blockers, commit or push.
+
+## Optional inventory notes
+
+Clarified the Notes label and required-field hint in app/components/inventory.py. Added blank create/edit coverage in tests/test_inventory.py and allowed 30 seconds for Streamlit startup after a 3-second timeout. Project venv python -m pytest tests/test_inventory.py tests/test_foundation.py -q passed. No database migration, commit or push.
+
+## README and local verification
+
+Reduced README.md from 175 to 25 lines and retained the setup, demo and configuration anchors. Checked local documentation links and reviewed the staged files. Project venv python -m pip check passed and python -m pytest -q --tb=short passed all 78 tests with 12 Prophet dependency warnings. No pending build checks. Publication awaits approval.
