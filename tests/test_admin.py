@@ -64,6 +64,30 @@ def test_toolbar_scope_and_live_alerts(shop):
         toolbar.save(db, staff, **toolbar.DEFAULTS)
 
 
+def test_account_directory_and_activity(shop):
+    db, owner, _, _ = shop
+    with db.begin() as conn:
+        conn.exec_driver_sql("""INSERT INTO contact_messages(user_id,email,subject,body)
+                             VALUES (2,'user@example.test','Demo','Example message')""")
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.administration import render
+render(st.session_state.db, st.session_state.owner, lambda *args, **kwargs: None)
+""", default_timeout=30)
+    app.session_state["db"] = db
+    app.session_state["owner"] = owner
+    app.run()
+    assert not app.exception and [m.value for m in app.metric] == ["2", "1", "1", "0"]
+    assert any(t.value == "Example message" for t in app.text)
+    assert app.dataframe[0].value.iloc[1]["Account"] == "You"
+    app.checkbox[0].uncheck()
+    next(b for b in app.button if b.label == "Update account").click().run()
+    assert not app.exception and [m.value for m in app.metric] == ["2", "1", "0", "1"]
+    search = next(w for w in app.text_input if w.label.startswith("Search this page"))
+    search.set_value("user updated").run()
+    assert app.dataframe[1].value["Action"].tolist() == ["user_updated"]
+
+
 def test_admin(shop):
     db, owner, staff, secret = shop
     users = admin.overview(db, owner)["users"]

@@ -513,3 +513,9 @@ Project venv python -m pytest -q --tb=short tests/test_insights.py tests/test_fo
 Updated app/components/reports.py, app/services/reports.py, docs/REPORTS.md and tests/test_reports.py. Overview totals cover every filtered row while the preview displays up to 20. Forecast product units remain separate from aggregate units. Unknown workbook payments and stock stay unknown. Downloads still recheck Admin access.
 
 Project venv python -m pytest -q --tb=short tests/test_reports.py tests/test_foundation.py tests/test_integration.py passed 24 tests. Chrome verified synthetic sales on Default and White at 1366px and Black at 390px including mobile Excel and CSV downloads and the breakdown. The first browser attempt timed out selecting the source, then passed after waiting for the Reports page. Manual check pending for actual Workbook reports. Next page is Users and settings. Publication awaits approval.
+
+## Users and settings redesign
+
+Updated app/components/administration.py and tests/test_admin.py. Accounts now shows active roles, inactive accounts and the signed-in user alongside separate creation and access controls. Grouped preferences, per-page activity search and a local message reader preserve existing permissions.
+
+Project venv python -m pytest -q --tb=short tests/test_admin.py tests/test_foundation.py tests/test_integration.py passed 18 tests. Chrome checked synthetic accounts in Default and White at 1366px and Black at 390px including all mobile tabs. The initial browser count assertion was scoped to the Accounts panel and passed on rerun. Manual check pending for local account display. Next page is Help Center. Publication awaits approval.
