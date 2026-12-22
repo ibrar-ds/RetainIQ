@@ -1,6 +1,7 @@
 """Admin customer and invoice workspace."""
 
 from datetime import date
+from html import escape
 from uuid import uuid4
 
 import streamlit as st
@@ -27,6 +28,12 @@ def _metrics(row, source):
         column.metric(label, _amount(row[key]), border=True)
 
 
+def _open_account(source: str, code: str) -> None:
+    st.session_state.ledger_view = "Customer ledger"
+    st.session_state[f"ledger_search_{source}_False"] = code
+    st.session_state[f"customer_{source}_False"] = code
+
+
 def _ranking(engine, token, source):
     a, b = st.columns([3, 1])
     period = a.radio("Top five by net purchases", ledger.PERIODS,
@@ -39,11 +46,30 @@ def _ranking(engine, token, source):
         return
     rows = ledger.top(engine, token, source, period, cutoff)
     if not rows:
-        st.info("No positive customer purchases for this period.")
+        st.info("No positive customer purchases for this period. Try All time or change Source.")
         return
-    st.dataframe([{"Customer": _label(r), "Code": r["code"], "Bills": r["invoices"],
-                   "Net purchases": money(r["total"]), "Paid": _amount(r["paid"]),
-                   "Balance": _amount(r["due"])} for r in rows], hide_index=True, width="stretch")
+    with st.container(border=True, key="customer_ranking"):
+        st.subheader("Top customers", anchor=False)
+        st.caption("Bars compare net purchases with the highest total for this period.")
+        for rank, row in enumerate(rows, 1):
+            share = 100 * row["total"] / rows[0]["total"]
+            info, action = st.columns([5, 1], vertical_alignment="center")
+            count = row["invoices"]
+            payment = ("Payment history unavailable" if row["paid"] is None else
+                       f'Paid {money(row["paid"])} · Balance {money(row["due"])}')
+            info.html(f"""
+                <div class="riq-ranking">
+                  <span>{rank}</span>
+                  <div>
+                    <div><b>{escape(_label(row))}</b><strong>{money(row["total"])}</strong></div>
+                    <div class="riq-track"><div style="width:{share}%"></div></div>
+                    <small>{escape(row["code"])} · {count} {"bill" if count == 1 else "bills"}
+                    · {payment}</small>
+                  </div>
+                </div>""")
+            action.button("Ledger", key=f"open_ledger_{source}_{rank}", width="stretch",
+                          on_click=_open_account, args=(source, row["code"]),
+                          help=f"Open the full account for {row['code']}")
 
 
 def _payment(engine, token, bill):
@@ -67,13 +93,25 @@ def _show_bills(engine, token, source, rows):
     if not rows:
         st.info("No bills match this selection.")
         return
+    st.caption(f"Bills shown · {len(rows):,}   |   Net total shown · "
+               f"{money(sum(r['total'] for r in rows))}")
     st.dataframe([{"Bill": r["number"], "Date": r["issued_at"], "Customer": _label(r),
                    "Total": money(r["total"]), "Paid": _amount(r["paid"]),
                    "Balance": _amount(r["due"]), "Status": r["status"]} for r in rows],
                  hide_index=True, width="stretch", height="auto")
-    number = st.selectbox("Bill details", [r["number"] for r in rows])
+    with st.container(border=True, key="ledger_receipt"):
+        number = st.selectbox("Bill details", [r["number"] for r in rows],
+                              key=f"ledger_bill_{source}")
+        _receipt(engine, token, source, number)
+
+
+def _receipt(engine, token, source: str, number: str) -> None:
     bill = ledger.detail(engine, token, source, number)
-    st.text(f"{_label(bill)} · {bill['issued_at']} · {bill['status']}")
+    status = bill["status"] if bill["paid"] is not None else "Payment unknown"
+    st.html(f"""<div class="riq-bill-heading">
+        <b>{escape(_label(bill))}</b><span>{escape(bill["issued_at"])}</span>
+        <strong>{status}</strong></div>""")
+    _metrics(bill, source)
     st.dataframe([{"Code": r["code"], "Item": r.get("description") or r["code"],
                    "Units": r["quantity"], "Unit price": f"£{r['mills']/1000:,.3f}",
                    "Line total": money(r["amount"])} for r in bill["items"]],
@@ -91,14 +129,16 @@ def _show_bills(engine, token, source, rows):
 
 
 def _directory(engine, token, source, blocked):
-    query = st.text_input("Search by name, code or phone", max_chars=120)
+    left, right = st.columns(2)
+    query = left.text_input("Search by name, code or phone", max_chars=120,
+                            key=f"ledger_search_{source}_{blocked}")
     matches = ledger.search(engine, token, source, query, blocked=blocked)
     if not matches:
         st.info("No matching customers. Check the source and search terms. "
                     "For historical customer codes, choose Workbook.")
         return
     options = {r["code"]: r for r in matches}
-    code = st.selectbox("Customer", list(options), key=f"customer_{source}_{blocked}",
+    code = right.selectbox("Customer", list(options), key=f"customer_{source}_{blocked}",
                         format_func=lambda c: f"{c} · {_label(options[c])}")
     if not code:
         return
@@ -108,11 +148,15 @@ def _directory(engine, token, source, blocked):
         account = ledger.account(engine, token, source, code)
         profile = account["profile"]
         countries = sorted({b["country"] for b in account["bills"] if b["country"]})
-        st.text(f"Phone: {profile['phone'] or 'Not available'} · "
-                f"Email: {profile['email'] or 'Not available'} · "
-                f"Location: {profile['location'] or 'Not available'}")
+        contacts = [profile[k] for k in ("phone", "email", "location") if profile[k]]
         if countries:
-            st.caption("Invoice countries · " + ", ".join(countries))
+            contacts.append("Invoice countries · " + ", ".join(countries))
+        st.html(f"""<div class="riq-ledger-profile">
+            <span>{escape(_label(profile)[:1].upper())}</span>
+            <div><b>{escape(_label(profile))}</b> · {escape(code)}
+            <small>{escape(" · ".join(contacts) or "No contact details recorded")}</small></div>
+            </div>""")
+        st.caption("Account totals · All dates")
         _metrics(account, source)
     action = "Unblock" if blocked else "Block"
     with st.expander(f"{action} customer", expanded=blocked):
@@ -129,13 +173,14 @@ def _directory(engine, token, source, blocked):
 def render(engine, token):
     if notice := st.session_state.pop("ledger_notice", None):
         st.success(notice)
-    source = st.selectbox("Source", list(ledger.SOURCES), format_func=ledger.SOURCES.get)
+    a, b = st.columns([1, 2])
+    source = a.selectbox("Source", list(ledger.SOURCES), format_func=ledger.SOURCES.get)
+    view = b.radio("View", ["Top customers", "Customer ledger", "All bills", "Blocked"],
+                   horizontal=True, key="ledger_view")
     if source == "retail_ii":
         st.caption("Workbook · Payments are unknown. Customer labels use original codes.")
     elif source == "csv":
         st.caption("CSV history · Imported amounts only. No live receivables.")
-    view = st.radio("View", ["Top customers", "Customer ledger", "All bills", "Blocked"],
-                    horizontal=True)
     try:
         if view == "Top customers":
             _ranking(engine, token, source)

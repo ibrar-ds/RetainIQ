@@ -483,3 +483,15 @@ A private pre-migration backup passed quick_check and was excluded from Git. Loc
 Updated app/components/sales.py and visuals.css, app/services/sales.py, tests/test_sales.py and docs/GUIDE.md. Checkout now shows a responsive payment panel, item thumbnails, expiry warnings, amount shortcut and itemised receipt. Historical CSV includes counts before confirmation. No transaction or schema changes.
 
 Project venv python -m pytest -q --tb=short tests/test_sales.py tests/test_foundation.py tests/test_customers.py tests/test_inventory.py passed 29 tests. The subsequent new checkout review test passed separately. Chrome verified sample photo, stock, expiry reminder, full payment, receipt, new bill and CSV import using an isolated shop. Checkout was checked in three themes at 1366 and 390 pixels. Manual review — select a product and compare the balance before and after Pay in full. Next page is Churn risk. No commit or push.
+
+## Churn risk redesign
+
+Verified approved commit 6342130 on origin/main. Local changes in app/components/churn.py, app/components/visuals.css and tests/test_churn_page.py combine risk counts and shares, show filtered exposure and clarify SHAP labels. Scoring and access rules are unchanged.
+
+Project venv python -m pytest -q --tb=short tests/test_churn_page.py tests/test_foundation.py tests/test_reports.py passed 25 tests. Chrome verified synthetic saved scores in Default and White at 1366px and Black at 390px, including mobile search and detail. Local server health returned ok. Manual review pending for Workbook customer 14030. Next design review is Customers and bills. Churn changes remain local.
+
+## Customers and bills redesign
+
+Updated app/components/customers.py, app/components/visuals.css and tests/test_customers.py. Ranked purchase bars open the chosen account directly. Account totals cover all dates, the list summary covers displayed bills and receipt totals cover one bill. No schema or payment logic changes.
+
+Project venv python -m pytest -q --tb=short tests/test_customers.py tests/test_foundation.py tests/test_sales.py tests/test_integration.py passed 23 tests. Chrome checked synthetic rankings in Default and White at 1366px and Black at 390px, then opened the second ledger and settled a temporary bill on mobile. Manual review pending for Workbook and Live shop. Next design review is Forecast. Remote publication awaits approval.

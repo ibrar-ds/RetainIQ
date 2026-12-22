@@ -26,6 +26,31 @@ def shop(tmp_path):
     engine.dispose()
 
 
+def test_ranking_opens_selected_account(shop):
+    from streamlit.testing.v1 import AppTest
+
+    db, admin, _, _, pid = shop
+    sales.checkout(db, admin, "second", "A10", [(pid, 1, 1000)], "10", "Cash",
+                   dict(name="Second Buyer", phone="0123 987654", location="City"))
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.customers import render
+render(st.session_state.db, st.session_state.token)
+""", default_timeout=30)
+    app.session_state["db"] = db
+    app.session_state["token"] = admin
+    app.run()
+    app.button(key="open_ledger_live_2").click().run()
+    assert not app.exception and app.radio[0].value == "Customer ledger"
+    assert app.selectbox[1].value == "A10"
+    assert app.metric[-1].value == "£0.00"
+    assert not any(b.label == "Record payment" for b in app.button)
+    app.radio[0].set_value("Top customers").run()
+    app.button(key="open_ledger_live_1").click().run()
+    assert app.selectbox[1].value == "A1"
+    assert app.metric[-1].value == "£20.00"
+
+
 def test_ledger(shop):
     db, admin, staff, number, pid = shop
     for query in ("a1", "BUY", "123456"):

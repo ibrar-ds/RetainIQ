@@ -126,5 +126,13 @@ render(st.session_state.engine, st.session_state.token)
     app.text_input[0].set_value("buyer").run()
     assert not app.exception and app.metric[0].value == "1"
     assert len(app.get("plotly_chart")) == 2
+    assert any("Showing 1 of 1 customers" in c.value for c in app.caption)
+    assert len(app.metric) == 4
+    other = "Low" if app.metric[1].label == "High risk" else "High"
+    app.selectbox[1].select(other).run()
+    assert not app.exception and "No matching" in app.info[0].value
+    assert not app.dataframe and len(app.metric) == 1
+    app.selectbox[1].select("All").run()
+    assert app.dataframe and len(app.metric) == 4
     app.text_input[0].set_value("nonexistent").run()
     assert not app.exception and "No matching" in app.info[0].value
