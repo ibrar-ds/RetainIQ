@@ -190,16 +190,29 @@ help_center(st.session_state.engine, st.session_state.token)
     app.session_state["engine"] = db
     app.session_state["token"] = staff
     app.run()
-    app.button[0].click().run()
+    assert not app.exception
+    assert {b.label for b in app.button if (b.key or "").startswith("guide_")} == (
+        auth.SHARED - {"Dashboard", "Help Center"})
+    app.button(key="guide_Inventory").click().run()
+    assert app.session_state["page"] == "Inventory"
+    app.text_input[0].set_value("Monday").run()
+    assert [e.label for e in app.expander] == ["What does lead time mean?"]
+    app.text_input[0].set_value("support messages").run()
+    assert not app.expander and app.info
+    next(b for b in app.button if b.label == "Save local message").click().run()
     assert app.error and not admin.overview(db, owner)["messages"]
-    app.text_input[0].set_value("a@x.test")
+    next(w for w in app.text_input if w.label == "Your email").set_value("a@x.test")
     next(w for w in app.selectbox if w.label == "Subject").select("General question")
     app.text_area[0].set_value("Private example")
-    app.button[0].click().run()
+    next(b for b in app.button if b.label == "Save local message").click().run()
     assert "No email" in app.success[0].value
     view = admin.overview(db, owner)
     assert view["messages"][0]["Message"] == "Private example"
     assert "Private example" not in str(view["events"])
+    app.session_state["token"] = owner
+    app.run()
+    assert app.button(key="guide_Reports")
+    assert [e.label for e in app.expander] == ["Where are the support messages?"]
 
 
 def test_contact_mail(shop, monkeypatch, tmp_path):

@@ -519,3 +519,9 @@ Project venv python -m pytest -q --tb=short tests/test_reports.py tests/test_fou
 Updated app/components/administration.py and tests/test_admin.py. Accounts now shows active roles, inactive accounts and the signed-in user alongside separate creation and access controls. Grouped preferences, per-page activity search and a local message reader preserve existing permissions.
 
 Project venv python -m pytest -q --tb=short tests/test_admin.py tests/test_foundation.py tests/test_integration.py passed 18 tests. Chrome checked synthetic accounts in Default and White at 1366px and Black at 390px including all mobile tabs. The initial browser count assertion was scoped to the Accounts panel and passed on rerun. Manual check pending for local account display. Next page is Help Center. Publication awaits approval.
+
+## Help Center and UI regression review
+
+Updated app/components/administration.py, app/components/visuals.css, docs/GUIDE.md and tests/test_admin.py. Quick guide links reflect the signed-in role. FAQ filters questions and answers, and Contact shows the current delivery mode. No external message sent.
+
+Project venv python -m pytest -q --tb=short passed 87 tests with 12 Prophet pandas deprecation warnings. python tests/browser_smoke.py with local browser tools passed all 11 pages at 1366 and 390 pixels, keyboard login and sign out. Temporary Chrome checks covered three Help Center themes, FAQ, Contact and navigation. After final CSS alignment the FAQ check briefly matched old and new content during rerun. Waiting for one filtered result passed. Manual review and publication approval remain pending.

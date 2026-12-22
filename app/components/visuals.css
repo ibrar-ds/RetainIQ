@@ -183,3 +183,13 @@ html[data-riq="White"] .riq-tags .warn {color:#814600; background:#FFF0D4}
 @media(max-width:760px) {
     .st-key-inventory_summary [data-testid="stColumn"]:nth-child(5) {grid-column:1/-1}
 }
+.st-key-help_tasks [data-testid="stVerticalBlockBorderWrapper"],
+.st-key-help_tasks [data-testid="stVerticalBlock"][data-border="true"] {
+    background:var(--riq-panel); border-color:var(--riq-line); border-radius:14px;
+}
+.st-key-help_tasks button {justify-content:flex-start; gap:10px; font-weight:600}
+.st-key-help_tasks button [data-testid="stIconMaterial"] {color:var(--riq-accent)}
+.st-key-help_tasks [data-testid="stCaptionContainer"] p {font-size:.93rem; line-height:1.5}
+@media(min-width:761px) {
+    .st-key-help_tasks [data-testid="stCaptionContainer"] p {min-height:3em}
+}

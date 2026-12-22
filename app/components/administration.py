@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from functools import partial
 
 import streamlit as st
+from app.components.shell import PAGES, select_page
 from app.components.suggestions import editable
 
 from app.services import admin, auth, contact_mail
@@ -139,30 +140,87 @@ def render(engine, token, create_staff):
             st.info("No messages yet.")
 
 
+GUIDE = {
+    "Inventory": "Find an item by code or name. Check its stock and expiry date before a sale.",
+    "Sales entry": "Choose a customer, add items and check the amount paid before saving the bill.",
+    "Inventory insights": "Compare stock cover with lead time to decide which items need restocking.",
+    "Forecast": "Choose a product and compare recorded sales with the next 30 days of estimates.",
+    "Customers and bills": "Select the right source, then search the customer ledger by name, phone or code.",
+    "Churn risk": "Select a risk band and review the reasons behind a customer's score.",
+    "Revenue": "Choose a period and compare net sales with the previous period.",
+    "Reports": "Check the filtered totals and preview before downloading Excel or CSV.",
+    "Users and settings": "Manage accounts, review recent activity or download a private backup.",
+}
+
+
+def _quick_guide(actor: auth.Account) -> None:
+    st.subheader("What would you like to do?", anchor=False)
+    st.caption("Choose Live shop for your transactions or Workbook for historical examples.")
+    with st.container(key="help_tasks"):
+        pages = [page for page in GUIDE if page in actor.pages]
+        for i in range(0, len(pages), 2):
+            for col, page in zip(st.columns(2), pages[i:i+2]):
+                with col.container(border=True):
+                    st.button(page, key=f"guide_{page}", icon=f":material/{PAGES[page][0]}:",
+                              on_click=select_page, args=(page,), width="stretch")
+                    st.caption(GUIDE[page])
+
+
+def _faq(is_admin: bool) -> None:
+    questions = {
+        "Why is a customer missing?":
+            "Check the source and customer code. Workbook customers are separate from Live shop. "
+            "Blocked customers are hidden from ordinary searches.",
+        "What does lead time mean?":
+            "It is the number of days between ordering and receiving stock. For example, "
+            "a Monday order delivered on Thursday has a lead time of three days.",
+        "Why is stock unknown in Workbook?":
+            "The workbook records sales rather than stock counts. Inventory insights can simulate "
+            "stock for eligible items. This does not change live quantities.",
+        "Why are some estimates unavailable?":
+            "Reorder estimates need at least seven days of history and known stock and lead time. "
+            "Forecasts need a saved prediction. Ask an Admin to check the latest refresh.",
+        "How do I change the theme?":
+            "Open the theme button in the top toolbar and choose Default, White or Black.",
+        "How do I change my password?":
+            "Ask an Admin to reset it under Accounts. Sign in again after the change.",
+    }
+    if is_admin:
+        questions.update({
+            "Why does a workbook bill show an unknown balance?":
+                "The workbook has no payment history. Unknown means the amount paid cannot be verified.",
+            "Why does a report show only 20 rows?":
+                "The preview shows up to 20 rows. Excel and CSV include all matching records at download time.",
+            "Where are the support messages?":
+                "Open Users and settings and choose Local inbox to read the latest 50 submissions.",
+        })
+    query = st.text_input("Search questions and answers", max_chars=100,
+                          placeholder="Try stock, password or forecast").strip().casefold()
+    matches = [(q, a) for q, a in questions.items() if query in f"{q} {a}".casefold()]
+    if not matches:
+        st.info("No matching questions. Try a shorter phrase or open Contact to ask your Admin.")
+    for question, answer in matches:
+        with st.expander(question, expanded=bool(query)):
+            st.write(answer)
+
+
 def help_center(engine, token):
     actor = auth.require(engine, token, "Help Center")
     guide, faq, about, contact = st.tabs(["Quick guide", "FAQ", "About us", "Contact"])
     with guide:
-        st.write("1. Open Inventory to check available products and quantities.")
-        st.write("2. Use Sales entry for an existing or new customer. Check the bill before saving.")
-        st.write("3. Review Dashboard, Forecast and Inventory insights. Choose Live shop for "
-                 "current records or Workbook for the historical example.")
-        if actor.role == "Admin":
-            st.write("4. Use Forecast to refresh predictions, Reports for downloads and "
-                     "Users and settings for access, preferences and backups.")
+        _quick_guide(actor)
     with faq:
-        with st.expander("Why is a customer missing?"):
-            st.write("Check the selected source. Historical records and live sales are separate. "
-                     "Blocked accounts are hidden from ordinary searches.")
-        with st.expander("Why are some estimates unavailable?"):
-            st.write("New products need history. Predictions require a compatible offline model "
-                     "or forecast. Ask an Admin to check freshness and refresh.")
-        with st.expander("How do I change my password?"):
-            st.write("Ask an Admin to reset it under Accounts. Sign in again after the change.")
+        _faq(actor.role == "Admin")
     with about:
-        st.write("RetainIQ is a local retail application for sales, inventory and customer retention. "
-                 "Its estimates support human decisions. It never places automatic orders.")
+        st.subheader("RetainIQ", anchor=False)
+        st.write("RetainIQ brings sales, inventory and customer retention into one local application.")
+        with st.container(border=True):
+            st.markdown("**How to use estimates**")
+            st.write("Forecasts estimate future demand. Churn scores estimate the chance that a customer "
+                     "will make no purchase during the selected period. Review the data and cutoff date "
+                     "before acting. RetainIQ never places automatic orders.")
     with contact:
+        st.subheader("Contact your Admin", anchor=False)
         mail = contact_mail.enabled()
         if mail:
             st.caption("Your message and reply address will be saved locally and emailed to the Admin. "
@@ -170,10 +228,13 @@ def help_center(engine, token):
         else:
             st.caption("Local Admin inbox only. Email is not configured. Never enter passwords.")
         with st.form("contact_form"):
-            email = st.text_input("Your email", max_chars=254)
-            subject = editable(st, "Subject", "subject")
-            body = st.text_area("Message", max_chars=2000)
-            if st.form_submit_button("Save and email Admin" if mail else "Save local message"):
+            left, right = st.columns(2)
+            email = left.text_input("Your email", max_chars=254, placeholder="name@example.com")
+            subject = editable(right, "Subject", "subject")
+            body = st.text_area("Message", max_chars=2000, height=150,
+                                placeholder="Which page were you using? What happened?")
+            if st.form_submit_button("Save and email Admin" if mail else "Save local message",
+                                     type="primary", icon=":material/send:"):
                 try:
                     status = admin.contact(engine, token, email, subject, body)
                     if status == "accepted":
@@ -184,4 +245,4 @@ def help_center(engine, token):
                         st.success("Saved to the local Admin inbox. No email was sent.")
                 except ValueError as exc:
                     st.error(str(exc))
-    st.button("Back to dashboard", on_click=st.session_state.update, args=({"page": "Dashboard"},))
+    st.button("Back to dashboard", icon=":material/dashboard:", on_click=select_page, args=("Dashboard",))

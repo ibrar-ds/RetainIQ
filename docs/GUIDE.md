@@ -42,7 +42,7 @@ The local map uses Natural Earth data from [world-atlas 2.0.2](https://github.co
 | Inventory insights | Check supplier lead time and stock cover. Treat simulated workbook quantities as illustrative. |
 | Reports | Preview filters before exporting. Keep downloads private. |
 | Users and settings | Review account access, audit events and the inbox. Keep an active Admin and a private [backup](RESTORE.md). |
-| Help Center | Read the FAQ or submit a message. Check the local inbox if notification delivery fails. |
+| Help Center | Open a page from Quick guide, search FAQ questions and answers, or send a message through Contact. Admins can read saved messages under Users and settings → Local inbox. |
 
 Staff can access Dashboard, Inventory, Sales entry, Forecast, Inventory insights and Help Center. Admin has all eleven pages. Use Tab and Enter for the navigation buttons. On compact screens expand the sidebar to change pages. Press Tab to reveal the skip link for direct access to page content. Default uses navy surfaces. White and Black offer brighter and darker backgrounds.
 
