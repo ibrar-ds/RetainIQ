@@ -9,6 +9,14 @@ from streamlit.testing.v1 import AppTest
 
 from app.db.database import engine_for, migrate
 from app.services import auth, insights
+from app.components.insights import _leaders
+
+
+def test_reorder_ranking():
+    rows = [dict(code=str(i), suggested=n) for i, n in
+            enumerate([None, 0, 2, 9, 7, 6, 1, 2])]
+    assert [r["code"] for r in _leaders(rows[::-1], "suggested")] == ["3", "4", "5", "2", "7"]
+    assert not _leaders(rows[:2], "suggested")
 
 
 def test_stock_math():
@@ -102,6 +110,14 @@ render(st.session_state.engine, st.session_state.token)
     assert "ABC" not in app.dataframe[0].value.columns
     assert not any("sales" in col.lower() for col in app.dataframe[0].value.columns)
     assert "Class A" not in app.selectbox[1].options
+    assert app.metric[-1].label == "Out of stock" and app.metric[-1].value == "0"
+    app.radio[0].set_value("Units sold").run()
+    assert not app.exception and app.radio[0].value == "Units sold"
+    app.selectbox[1].select("Dead stock").run()
+    assert not app.radio and app.dataframe[0].value["Code"].tolist() == ["2"]
     app.selectbox[0].select("retail_ii").run()
+    assert app.metric[-1].value == "Unknown"
+    assert app.radio[0].options == ["Units sold"]
     app.toggle[0].set_value(True).run()
     assert not app.exception and app.dataframe[0].value.iloc[0]["Demo stock"] == 14
+    assert app.metric[-1].value == "0" and app.metric[3].value == "Unknown"

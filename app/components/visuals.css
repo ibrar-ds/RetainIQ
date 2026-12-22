@@ -162,3 +162,24 @@ html[data-riq="White"] .riq-tags .warn {color:#814600; background:#FFF0D4}
     color:var(--riq-accent); font-size:clamp(1.5rem,2.4vw,2.25rem); font-weight:600;
 }
 .st-key-forecast_summary [data-testid="stMetric"] {padding:0; background:transparent; box-shadow:none}
+.st-key-stock_availability .riq-bars {grid-template-columns:1fr; gap:10px}
+.st-key-stock_availability .riq-progress-line {padding:14px}
+.riq-stock-chart {display:grid; gap:14px; color:var(--riq-text); font-variant-numeric:tabular-nums}
+.riq-stock-row > div:first-child {
+    display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;
+    font-size:.92rem; overflow-wrap:anywhere;
+}
+.riq-stock-row strong {color:var(--riq-accent)}
+.riq-stock-row small {color:var(--riq-muted); font-size:.82rem}
+.riq-stock-bars {display:flex; margin:6px 0; border-radius:6px; overflow:hidden}
+.riq-stock-bars.stacked {background:rgba(130,150,175,.18)}
+.riq-stock-bars.paired {flex-direction:column-reverse; gap:3px}
+.riq-stock-bars i {height:9px; background:#5284ED}
+.riq-stock-bars i:last-child {background:#0DACA0}
+.riq-stock-bars.paired i {height:7px; border-radius:6px}
+.st-key-inventory_summary:has([data-testid="stColumn"]:nth-child(5)) [data-testid="stMetricValue"] {
+    font-size:clamp(1.1rem,1.7vw,1.65rem);
+}
+@media(max-width:760px) {
+    .st-key-inventory_summary [data-testid="stColumn"]:nth-child(5) {grid-column:1/-1}
+}

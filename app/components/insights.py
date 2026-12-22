@@ -1,5 +1,7 @@
 """Inventory planning for active products."""
 
+from html import escape
+
 import streamlit as st
 from app.components.suggestions import editable
 
@@ -25,6 +27,54 @@ def _display(r, admin, simulated):
     if admin:
         row.update({"ABC": r["abc"] or "Unclassified", "90d net sales (£)": r["net_pence"]/100})
     return row
+
+
+def _leaders(rows: list[dict], field: str) -> list[dict]:
+    """Rank positive quantities, breaking ties by product code."""
+    return sorted((r for r in rows if r[field] and r[field] > 0),
+                  key=lambda r: (-r[field], r["code"]))[:5]
+
+
+def _comparison(rows: list[dict], simulated: bool) -> None:
+    orders = _leaders(rows, "suggested")
+    sales = _leaders(rows, "units")
+    if not orders and not sales:
+        return
+    with st.container(border=True, key="stock_comparison"):
+        options = {}
+        if orders:
+            options["Simulated reorder" if simulated else "Reorder"] = orders
+        if sales:
+            options["Units sold"] = sales
+        view = st.radio("Compare products", list(options), horizontal=True)
+        ordering = view != "Units sold"
+        leaders = options[view]
+        if ordering:
+            stock = "Demo stock" if simulated else "In stock"
+            st.caption(f"Up to five largest suggested orders · Blue = {stock} · Teal = suggested units")
+            limit = max(r["stock"] + r["suggested"] for r in leaders)
+        else:
+            st.caption("Up to five best sellers · Teal = last 30 days · Blue = prior 30 days")
+            limit = max(max(r["units"], r["previous"] or 0) for r in leaders)
+        cards = []
+        for r in leaders:
+            current = r["suggested"] if ordering else r["units"]
+            other = r["stock"] if ordering else r["previous"]
+            comparison = (f"{stock} · {other:,}" if ordering else
+                          "Prior period unavailable" if other is None else f"Prior · {other:,}")
+            label = f"Add {current:,}" if ordering else f"{current:,} sold"
+            name = r["code"] if r["name"] == r["code"] else f'{r["name"]} · {r["code"]}'
+            mode = "stacked" if ordering else "paired"
+            cards.append(f"""
+                <div class="riq-stock-row">
+                  <div><b>{escape(name)}</b><strong>{label}</strong></div>
+                  <div class="riq-stock-bars {mode}" aria-hidden="true">
+                    <i style="width:{100 * (other or 0) / limit}%"></i>
+                    <i style="width:{100 * current / limit}%"></i>
+                  </div>
+                  <small>{comparison}</small>
+                </div>""")
+        st.html('<div class="riq-stock-chart">' + "".join(cards) + '</div>')
 
 
 def render(engine, token):
@@ -53,11 +103,12 @@ def render(engine, token):
         "Dead stock": [r for r in rows if r["dead"]],
         "Out of stock": [r for r in rows if r["stock"] == 0],
     }
-    for col, (key, items) in zip(st.columns(4), filters.items()):
-        known = (key in ("All products", "Fast movers") or
-                 (key == "Reorder" and any(r["suggested"] is not None for r in rows)) or
-                 (key == "Dead stock" and any(r["dead"] is not None for r in rows)))
-        col.metric(key, f"{len(items):,}" if known else "Unknown", border=True)
+    with st.container(key="inventory_summary"):
+        for col, (key, items) in zip(st.columns(len(filters)), filters.items()):
+            field = {"Reorder": "suggested", "Dead stock": "dead", "Out of stock": "stock"}.get(key)
+            known = field is None or any(r[field] is not None for r in rows)
+            col.metric(key, f"{len(items):,}" if known else "Unknown", border=True)
+    st.caption("Counts cover all active products before filters. Unknown means no data to assess this group.")
     if data["admin"]:
         for level in "ABC":
             filters["Class " + level] = [r for r in rows if r["abc"] == level]
@@ -69,17 +120,28 @@ def render(engine, token):
     matched = [r for r in filters[view]
                 if query in r["name"].casefold() or query in r["code"].casefold()]
     if matched:
+        st.caption(f"Showing {len(matched):,} of {len(rows):,} active products")
         indicators = visuals.availability(matched)
+        compare = any(r["suggested"] or r["units"] for r in matched)
+        if indicators and compare:
+            left, right = st.columns([2, 3])
+        else:
+            left = right = st
         if indicators:
-            st.markdown("**Simulated stock availability**" if simulate else "**Stock availability**")
-            st.caption("Based on matching products. Each bar excludes missing values.")
-            visuals.bars(indicators)
+            with left.container(key="stock_availability"):
+                st.markdown("**Simulated stock availability**" if simulate else "**Stock availability**")
+                st.caption("Each bar excludes missing values.")
+                visuals.bars(indicators)
+        if compare:
+            with right.container():
+                _comparison(matched, simulate)
+        st.subheader("Product details", anchor=False)
         selected = [_display(r, data["admin"], simulate) for r in matched]
         st.dataframe(selected, width="stretch", hide_index=True, height=390)
     else:
         st.info("No matching products with sufficient data for this view.")
     st.caption("Blank estimates are unavailable. No demand means zero estimated daily units. "
-               "New items require seven observed days. Counts are before filtering.")
+               "New items require seven observed days.")
     with st.expander("How to read these estimates"):
         st.write("Daily demand uses the latest current product forecast or up to 30 observed days. "
                  "Safety stock uses 1.65 times daily standard deviation times the square root of lead days. "

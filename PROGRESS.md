@@ -501,3 +501,9 @@ Project venv python -m pytest -q --tb=short tests/test_customers.py tests/test_f
 Updated app/components/forecast.py, app/components/visuals.css and tests/test_forecast.py. Added line and bar views, daily average, first peak and prior 30-day comparison. Short histories omit direction and nonpositive baselines omit percentage change. Training, saved estimates and role rules are unchanged.
 
 Project venv python -m pytest -q --tb=short tests/test_forecast.py tests/test_foundation.py tests/test_insights.py tests/test_reports.py passed 28 tests with 12 upstream Prophet warnings. Chrome switched charts on synthetic saved predictions, checking Default and White at 1366px and Black at 390px. Manual check pending for Workbook product estimates. Next page is Inventory insights. Publication awaits approval.
+
+## Inventory insights redesign
+
+Updated app/components/insights.py, app/components/visuals.css and tests/test_insights.py. Added out-of-stock count and filtered comparisons for up to five suggested orders or top sellers. Missing prior sales and unknown workbook stock remain distinct from zero. Simulation stays labelled. No changes to stock calculations or writes.
+
+Project venv python -m pytest -q --tb=short tests/test_insights.py tests/test_foundation.py tests/test_inventory.py tests/test_reports.py passed 35 tests. Chrome verified a temporary shop on Default and White at 1366px and Black at 390px, including mobile chart switching. Manual check pending for actual shop products. Next page is Reports. Remote publication awaits approval.
