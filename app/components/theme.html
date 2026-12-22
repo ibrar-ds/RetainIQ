@@ -42,6 +42,10 @@ html[data-riq="Black"] {
 .st-key-riq_tools button > div > [aria-hidden="true"] {display:none}
 .st-key-riq_tools button [data-has-shortcut] {gap:0}
 .st-key-riq_tools button > div {justify-content:center}
+[data-testid="stStatusWidget"] {margin-right:135px}
+@media(max-width:650px) {
+    [data-testid="stStatusWidget"] {position:fixed; top:58px; right:10px; margin:0}
+}
 @media(max-width:480px) {
     .st-key-riq_tools button {width:34px}
     #riq-theme {padding-inline:6px !important; gap:6px !important}

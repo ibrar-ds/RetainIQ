@@ -102,7 +102,8 @@ def main() -> None:
     if st.session_state.get("logout"):
         confirm_sign_out(engine, token)
     st.title(page, anchor="main-content")
-    st.caption(PAGES[page][2])
+    if page not in ("Dashboard", "Revenue"):
+        st.caption(PAGES[page][2])
     if page != "Sales entry":
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)

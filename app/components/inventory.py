@@ -1,6 +1,8 @@
 """Live catalogue, product forms and stock history for the Inventory page."""
 
+from base64 import b64encode
 from datetime import date
+from html import escape
 
 import streamlit as st
 from sqlalchemy.engine import Engine
@@ -84,7 +86,7 @@ def _form(engine, token, admin, catalogue, item=None):
     """Use a separate form per product so edits cannot carry over between items."""
     revision = st.session_state.get("inventory_revision", 0)
     prefix = f"product_{item['id'] if item else 'lookup'}_{revision}"
-    st.markdown("**Basic information**")
+    st.markdown(":material/inventory_2: **Basic information**")
     if not item:
         st.caption("Enter an existing code or name to load an item. You can change the suggested category.")
     identity = _identity(catalogue, item, prefix)
@@ -105,7 +107,8 @@ def _form(engine, token, admin, catalogue, item=None):
         fields["brand"] = field(a, "Brand", "brand")
         fields["barcode"] = b.text_input("Barcode (optional)", row.get("barcode") or "", max_chars=100)
         fields["unit"] = field(c, "Unit *", "unit", "piece")
-        st.markdown("**Price and stock**")
+        st.divider()
+        st.markdown(":material/sell: **Price and stock**")
         a, b, c = st.columns(3)
         fields["selling"] = a.text_input("Selling price (£) *", _price(row.get("selling_pence")))
         if admin:
@@ -122,16 +125,43 @@ def _form(engine, token, admin, catalogue, item=None):
                                              row.get("lead_days", defaults["lead_days"]),
                                              help="Days from ordering to receiving stock. Use 0 for same-day delivery.")
         fields["shelf"] = field(c, "Shelf / location", "shelf")
-        st.markdown("**Supplier and extra details**")
+        st.divider()
+        st.markdown(":material/local_shipping: **Supplier and storage**")
         a, b = st.columns(2)
         fields["supplier"] = field(a, "Supplier / contact", "supplier")
         expiry = b.date_input("Expiry date", date.fromisoformat(row["expiry"]) if row.get("expiry") else None)
         fields["expiry"] = expiry.isoformat() if expiry else ""
-        fields["notes"] = st.text_area("Notes (optional)", row.get("notes") or "", max_chars=1000)
+        a, b = st.columns(2)
+        fields["notes"] = a.text_area("Notes (optional)", row.get("notes") or "", max_chars=1000)
+        upload = b.file_uploader("Product photo (optional)", type=["jpg", "jpeg", "png", "webp"],
+                                 max_upload_size=5, help="One still image up to 16 megapixels.")
+        remove = bool(row.get("has_photo")) and b.checkbox("Remove saved photo")
         st.caption("Only fields marked with an asterisk (*) are required. Staff can see notes and supplier details.")
         if st.form_submit_button("Save changes" if item else "Save item", type="primary"):
-            inv.save(engine, token, fields, product_id)
+            inv.save(engine, token, fields, product_id, photo=upload.getvalue() if upload else None,
+                     remove_photo=remove)
             _done(f"Saved {code.strip().upper()}.")
+
+
+@st.dialog("Adjust stock", icon=":material/swap_vert:")
+def _adjust(engine, token, row):
+    st.text(f"{row['code']} · {row['name']}")
+    st.caption("Enter a positive quantity for deliveries or a negative quantity for removals.")
+    delta = st.number_input("Quantity change", -inv.MAX_UNITS, inv.MAX_UNITS, 0)
+    reason = editable(st, "Reason", "adjust")
+    before, after = st.columns(2)
+    before.metric("Current stock", f"{row['stock']:,} {row['unit']}")
+    after.metric("After adjustment", f"{row['stock'] + delta:,} {row['unit']}")
+    cancel, apply = st.columns(2)
+    if cancel.button("Cancel", width="stretch"):
+        st.rerun()
+    if apply.button("Apply adjustment", type="primary", width="stretch"):
+        try:
+            balance = inv.adjust(engine, token, row["id"], delta, reason, expected_stock=row["stock"])
+        except (ValueError, PermissionError) as exc:
+            st.error(str(exc))
+        else:
+            _done(f"Stock updated. New balance · {balance}")
 
 
 def _manage(engine, token, admin, row, catalogue):
@@ -139,15 +169,6 @@ def _manage(engine, token, admin, row, catalogue):
     if row["active"]:
         with st.expander("Edit item"):
             _form(engine, token, admin, catalogue, row)
-        with st.expander("Adjust stock"):
-            rev = st.session_state.get("inventory_revision", 0)
-            with st.form(f"adjust_{pid}_{rev}"):
-                st.caption(f"Current stock · {row['stock']} {row['unit']}. Use a negative change for removal.")
-                delta = st.number_input("Quantity change", -inv.MAX_UNITS, inv.MAX_UNITS, 0)
-                reason = editable(st, "Reason", "adjust")
-                if st.form_submit_button("Apply adjustment"):
-                    balance = inv.adjust(engine, token, pid, delta, reason)
-                    _done(f"Stock updated. New balance · {balance}")
         with st.expander("Deactivate item"):
             with st.form(f"deactivate_{pid}"):
                 confirm = st.checkbox(f"Remove {row['code']} from active stock and preserve its history")
@@ -165,6 +186,56 @@ def _manage(engine, token, admin, row, catalogue):
         st.caption("No movements recorded.")
 
 
+def _card(row, photo, today):
+    """Only embed service-generated thumbnails and escaped catalogue text."""
+    name = escape(row["name"] or row["code"])
+    if photo:
+        image = f'<img alt="" src="data:image/jpeg;base64,{b64encode(photo).decode()}">'
+    else:
+        image = escape((row["name"] or row["code"])[:2].upper())
+    status, tone = {"Normal": ("In stock", "ok"), "Low": ("Low stock", "warn"),
+                    "Critical": ("Out of stock", "warn"), "Inactive": ("Inactive", "off")}[row["status"]]
+    expiry = inv.expiry_status(row, today)
+    extra = f'<span class="warn">{expiry} · {escape(row["expiry"])}</span>' if expiry else ""
+    st.html(f"""
+        <div class="riq-product">
+          <div class="riq-thumb">{image}</div>
+          <div class="riq-info">
+            <small>{escape(row["code"])} · {escape(row["category"] or "Uncategorised")}</small>
+            <strong>{name}</strong>
+            <div>£{_price(row["selling_pence"])} · {row["stock"]:,} {escape(row["unit"] or "")}</div>
+            <div class="riq-tags"><span class="{tone}">{status}</span>{extra}</div>
+          </div>
+        </div>""")
+
+
+def _cards(engine, token, rows, today):
+    count = (len(rows) + 8) // 9
+    page = st.selectbox("Page", range(1, count+1)) if count > 1 else 1
+    visible = rows[(page-1)*9:page*9]
+    images = inv.photos(engine, token, [r["id"] for r in visible if r["has_photo"]])
+    for i, row in enumerate(visible):
+        if i % 3 == 0:
+            columns = st.columns(3)
+        with columns[i % 3]:
+            _card(row, images.get(row["id"]), today)
+            st.button("Manage", key=f"manage_{row['id']}", width="stretch",
+                      on_click=st.session_state.update, args=({"inventory_selected": row["code"]},))
+
+
+def _table(rows, today):
+    table = []
+    for row in rows:
+        display = {"Code": row["code"], "Item": row["name"], "Category": row["category"],
+                   "Price (£)": _price(row["selling_pence"]), "Stock": row["stock"],
+                   "Unit": row["unit"], "Reorder at": row["reorder_level"], "Status": row["status"],
+                   "Expiry": row["expiry"] or "—", "Expiry alert": inv.expiry_status(row, today)}
+        if "cost_pence" in row:
+            display["Cost (£)"] = _price(row["cost_pence"]) or "—"
+        table.append(display)
+    st.dataframe(table, hide_index=True, width="stretch", height=min(390, 38+35*len(rows)))
+
+
 def render(engine: Engine, token: str, admin: bool) -> None:
     """Use only authorized live rows. Never populate stock from demo estimates."""
     message = st.empty()
@@ -173,41 +244,59 @@ def render(engine: Engine, token: str, admin: bool) -> None:
         message.success(notice)
     try:
         catalogue = rows = inv.catalogue(engine, token)
-        a, b, c = st.columns(3)
-        a.metric("Active items", sum(r["active"] for r in rows), border=True)
-        b.metric("Low stock", sum(r["status"] == "Low" for r in rows), border=True)
-        c.metric("Critical · out of stock", sum(r["status"] == "Critical" for r in rows), border=True)
-        with st.expander("＋ Add item", expanded=not rows, key="inventory_add_item"):
+        today = date.today()
+        expiry_count = sum(bool(inv.expiry_status(r, today)) for r in rows)
+        with st.container(key="inventory_summary"):
+            a, b, c, d = st.columns(4)
+            a.metric("Active items", sum(r["active"] for r in rows), border=True, icon=":material/inventory_2:")
+            b.metric("Low stock", sum(r["status"] == "Low" for r in rows), border=True, icon=":material/trending_down:")
+            c.metric("Out of stock", sum(r["status"] == "Critical" for r in rows), border=True, icon=":material/remove_shopping_cart:")
+            d.metric("Expiry alerts", expiry_count, border=True, icon=":material/event_busy:")
+        with st.expander("Add item", icon=":material/add_circle:", expanded=not rows, key="inventory_add_item"):
             _form(engine, token, admin, catalogue)
         if not rows:
             st.info("No live products yet. Add an item using your actual opening count.")
             return
-        a, b, c = st.columns([2, 1, 1])
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.markdown("**Product catalogue**", width="stretch")
+            view = st.segmented_control("View", ["Table", "Cards"], default="Table", required=True,
+                                        label_visibility="collapsed")
+        a, b, c, d = st.container(key="inventory_filters").columns([2, 1.25, 1.1, 1.2])
         query = editable(a, "Search", "search", saved=(r["name"] for r in catalogue),
-                         placeholder="Code, name or barcode")
+                         placeholder="Code, name, brand or barcode")
         category = b.selectbox("Category", sorted({r["category"] for r in rows}),
                                index=None, placeholder="All categories")
         status = c.selectbox("Status", inv.STATUSES, index=None, placeholder="All statuses")
+        expiry = d.selectbox("Expiry", ["Expired", "Due soon"], index=None, placeholder="All dates",
+                             help="Due soon covers today through the next 30 days for active items in stock.")
         if query or category or status:
             rows = inv.catalogue(engine, token, query, category or "", status or "")
+        if expiry:
+            rows = [r for r in rows if inv.expiry_status(r, today) == expiry]
         if not rows:
             st.info("No results. Clear the search or filters.")
             return
-        table = []
-        for row in rows:
-            display = {"Code": row["code"], "Item": row["name"], "Category": row["category"],
-                       "Price (£)": _price(row["selling_pence"]), "Stock": row["stock"],
-                       "Reorder at": row["reorder_level"], "Status": row["status"]}
-            if "cost_pence" in row:
-                display["Cost (£)"] = _price(row["cost_pence"]) or "—"
-            table.append(display)
-        st.dataframe(table, hide_index=True, width="stretch")
-        st.caption("Critical at zero · Low at or below the reorder level while stock remains.")
+        if view == "Cards":
+            _cards(engine, token, rows, today)
+        else:
+            _table(rows, today)
+        st.caption(f"Showing {len(rows):,} of {len(catalogue):,} products · Critical means out of stock. "
+                   "Expiry alerts include expired stock and items due within 30 days.")
         options = {r["code"]: r for r in rows}
-        selected = st.selectbox("Manage item", list(options),
-                                format_func=lambda key: f"{key} · {options[key]['name']}")
+        if st.session_state.get("inventory_selected") not in options:
+            st.session_state.pop("inventory_selected", None)
+        a, b = st.columns([3, 1], vertical_alignment="bottom")
+        selected = a.selectbox("Manage item", list(options), key="inventory_selected",
+                               format_func=lambda key: f"{key} · {options[key]['name']}")
         if selected:
-            _manage(engine, token, admin, options[selected], catalogue)
+            row = options[selected]
+            if b.button("Adjust stock", icon=":material/swap_vert:", type="primary",
+                        disabled=not row["active"], width="stretch"):
+                _adjust(engine, token, row)
+            if view == "Table":
+                photo = inv.photos(engine, token, [row["id"]]).get(row["id"]) if row["has_photo"] else None
+                _card(row, photo, today)
+            _manage(engine, token, admin, row, catalogue)
     except ValueError as error:
         st.error(str(error))
     except PermissionError:

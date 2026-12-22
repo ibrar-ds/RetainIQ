@@ -112,6 +112,12 @@ def check(page, secret):
             page.set_viewport_size(dict(width=width, height=800))
             page.wait_for_timeout(350)
             assert not page.locator('[data-testid="stException"]').count(), name
+            if name == "Dashboard":
+                cards = page.locator(".st-key-sales_summary [data-testid='stMetric']")
+                assert cards.count() == 5
+                boxes = cards.evaluate_all("els => els.map(e => e.getBoundingClientRect().toJSON())")
+                assert len({round(box["top"]) for box in boxes}) == (1 if width == 1366 else 3)
+                assert all(0 <= box["left"] < box["right"] <= width + 1 for box in boxes)
             assert page.evaluate("""() => {
                 const main = document.querySelector('[data-testid="stMain"]');
                 return main.scrollWidth <= main.clientWidth + 2;

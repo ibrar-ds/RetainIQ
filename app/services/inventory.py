@@ -1,10 +1,12 @@
 """Authorized live inventory operations. Historical products never enter this ledger."""
 
 from contextlib import contextmanager
-from datetime import date
-import re
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
+import re
 
+from PIL import Image, ImageOps
 from sqlalchemy.engine import Engine
 
 from app.services import auth
@@ -12,6 +14,47 @@ from app.services import auth
 STATUSES = ("Normal", "Low", "Critical", "Inactive")
 OPTIONAL = ("brand", "barcode", "shelf", "supplier", "notes", "expiry")
 MAX_UNITS = 1_000_000_000
+EXPIRY_DAYS = 30
+
+
+def expiry_status(row, today):
+    """Use the shop's local date, independent of the historical workbook cutoff."""
+    if not row["active"] or not row["stock"] or not row["expiry"]:
+        return ""
+    end = date.fromisoformat(row["expiry"])
+    if end < today:
+        return "Expired"
+    return "Due soon" if end <= today + timedelta(days=EXPIRY_DAYS) else ""
+
+
+def _thumbnail(content: bytes) -> bytes:
+    if not isinstance(content, bytes) or len(content) > 5 * 1024 * 1024:
+        raise ValueError("Choose a JPEG, PNG or WebP photo up to 5 MB.")
+    try:
+        with Image.open(BytesIO(content), formats=["JPEG", "PNG", "WEBP"]) as photo:
+            if photo.width * photo.height > 16_000_000 or getattr(photo, "is_animated", False):
+                raise ValueError("Choose one still photo up to 16 megapixels.")
+            photo.thumbnail((512, 512))
+            rgba = ImageOps.exif_transpose(photo).convert("RGBA")
+            clean = Image.new("RGB", rgba.size, "white")
+            clean.paste(rgba, mask=rgba.getchannel("A"))
+            out = BytesIO()
+            clean.save(out, "JPEG", quality=85)
+            return out.getvalue()
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("Unable to read photo. Choose a valid JPEG, PNG or WebP file.") from exc
+
+
+def photos(engine, token, ids):
+    """Fetch only the visible product thumbnails after checking Inventory access."""
+    with _access(engine, token) as (conn, _):
+        if not ids:
+            return {}
+        placeholders = ",".join("?" for _ in ids)
+        rows = conn.exec_driver_sql(f"""
+            SELECT p.id, i.thumbnail FROM products p JOIN product_images i ON p.id=i.product_id
+            WHERE p.source='live' AND p.id IN ({placeholders})""", tuple(ids))
+        return dict(rows.all())
 
 _CATEGORIES = {
     "Eggs": "egg eggs",
@@ -114,8 +157,12 @@ def _movement(conn, actor, product_id, delta, reason, *, invoice_id=None):
     return balance
 
 
-def save(engine: Engine, token: str, fields: dict, product_id: int | None = None) -> int:
+def save(engine: Engine, token: str, fields: dict, product_id: int | None = None,
+         *, photo: bytes | None = None, remove_photo=False) -> int:
     """Create or replace descriptive fields. Only creation accepts opening stock."""
+    if photo is not None and remove_photo:
+        raise ValueError("Choose either a replacement photo or Remove photo.")
+    thumbnail = _thumbnail(photo) if photo is not None else None
     with _access(engine, token, write=True, cost="cost" in fields or "cost_pence" in fields) as (conn, actor):
         allowed = {"name", "category", "unit", "selling", "cost", "reorder_level", "lead_days", *OPTIONAL}
         if product_id is None:
@@ -161,15 +208,22 @@ def save(engine: Engine, token: str, fields: dict, product_id: int | None = None
             conn.exec_driver_sql(f"UPDATE products SET {assignments} WHERE id=?",
                                  (*values.values(), product_id))
             action = "product_edited"
+        if thumbnail is not None:
+            conn.exec_driver_sql("INSERT OR REPLACE INTO product_images VALUES (?,?)", (product_id, thumbnail))
+        elif remove_photo:
+            conn.exec_driver_sql("DELETE FROM product_images WHERE product_id=?", (product_id,))
         auth._event(conn, action, actor.id, f"product={product_id}")
         return product_id
 
 
-def adjust(engine: Engine, token: str, product_id: int, delta: int, reason: str) -> int:
+def adjust(engine: Engine, token: str, product_id: int, delta: int, reason: str,
+           *, expected_stock: int | None = None) -> int:
     """Post a signed adjustment with a mandatory explanation."""
     with _access(engine, token, write=True) as (conn, actor):
         if not _integer(delta, "change", -MAX_UNITS):
             raise ValueError("Enter a nonzero change.")
+        if expected_stock is not None and _product(conn, product_id).stock != expected_stock:
+            raise ValueError("Stock changed. Close this dialog and check the latest balance.")
         return _movement(conn, actor, product_id, delta, _text(reason, "a reason", True, 250))
 
 
@@ -207,6 +261,7 @@ def catalogue(engine: Engine, token: str, query="", category="", status="") -> l
             SELECT p.id,p.code,p.name,c.name AS category,p.brand,p.barcode,p.unit,
                    p.selling_pence,p.stock,p.reorder_level,p.lead_days,p.shelf,
                    p.supplier,p.expiry,p.notes,p.active{cost},
+                   EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id) AS has_photo,
                    CASE WHEN p.active=0 THEN 'Inactive' WHEN p.stock=0 THEN 'Critical'
                         WHEN p.stock<=p.reorder_level THEN 'Low' ELSE 'Normal' END AS status
             FROM products p LEFT JOIN categories c ON c.id=p.category_id
@@ -215,4 +270,4 @@ def catalogue(engine: Engine, token: str, query="", category="", status="") -> l
         return [dict(r) for r in rows.mappings()
                 if (not category or r.category == category)
                 and (not status or r.status == status)
-                and any(query in (v or "").casefold() for v in (r.code, r.name, r.barcode))]
+                and any(query in (v or "").casefold() for v in (r.code, r.name, r.barcode, r.brand))]

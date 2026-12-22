@@ -87,9 +87,10 @@ def test_navigation_without_data(tmp_path, monkeypatch):
             next(b for b in app.main.button if b.label == "Save item").click().run()
             assert not app.exception and app.success
             assert app.dataframe[0].value.iloc[0]["Status"] == "Critical"
+            next(b for b in app.main.button if b.label == "Adjust stock").click().run()
             next(w for w in app.number_input if w.label == "Quantity change").set_value(7)
             next(w for w in app.selectbox if w.label == "Reason").select("Stock received")
-            next(b for b in app.main.button if b.label == "Apply adjustment").click().run()
+            next(b for b in app.button if b.label == "Apply adjustment").click().run()
             assert not app.exception and app.dataframe[0].value.iloc[0]["Stock"] == 7
         elif page == "Sales entry":
             app.radio[1].set_value("New customer").run()

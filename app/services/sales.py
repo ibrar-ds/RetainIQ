@@ -51,7 +51,9 @@ def find_customer(engine, token, query):
 def products(engine, token):
     with access(engine, token) as (conn, _):
         return [dict(row) for row in conn.exec_driver_sql("""
-            SELECT id,code,name,stock,selling_pence FROM products
+            SELECT id,code,name,stock,selling_pence,active,expiry,
+                   EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=products.id) AS has_photo
+            FROM products
             WHERE source='live' AND active=1 AND stock>0 AND selling_pence>0 ORDER BY code
         """).mappings()]
 

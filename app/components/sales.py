@@ -1,5 +1,8 @@
 """Streamlit sales entry and historical upload."""
 
+from base64 import b64encode
+from datetime import date
+from html import escape
 from uuid import uuid4
 from hashlib import sha256
 
@@ -15,9 +18,9 @@ def money(pence):
 
 
 def _customer(engine, token):
-    with st.container(border=True):
-        st.markdown("**1. Customer details**")
-        mode = st.radio("Customer", ["Existing customer", "New customer"], horizontal=True)
+    with st.container(border=True, key="sale_customer"):
+        st.markdown(":material/person: **Customer details**")
+        mode = st.radio("Customer", ["Existing customer", "New customer"], horizontal=True, label_visibility="collapsed")
         if mode == "Existing customer":
             query = st.text_input("Exact code, phone or name", max_chars=100)
             if query.strip():
@@ -34,15 +37,110 @@ def _customer(engine, token):
         return code, details
 
 
-def _bill(engine, token):
-    receipt = st.session_state.get("receipt")
-    if receipt:
-        st.success(f"Bill saved · {receipt['number']}")
-        for col, label in zip(st.columns(3), ("total", "paid", "balance")):
-            col.metric(label.title(), money(receipt[label]), border=True)
-        if st.button("New bill", type="primary"):
+def _receipt(receipt):
+    st.success(f"Bill saved · {receipt['number']}")
+    with st.container(border=True, key="sale_receipt"):
+        st.markdown(":material/receipt_long: **Receipt**")
+        st.text(f"Customer {receipt['customer']} · {receipt['method'] if receipt['paid'] else 'Unpaid'}")
+        for line in receipt["lines"]:
+            _line(line)
+        with st.container(key="receipt_totals"):
+            for col, label in zip(st.columns(3), ("total", "paid", "balance")):
+                col.metric(label.title(), money(receipt[label]), border=True)
+        if st.button("New bill", icon=":material/add:", type="primary"):
             del st.session_state.receipt
             st.rerun()
+
+
+def _line(line, photo=None, stock=None):
+    sku, name, qty, price = line
+    thumb = ""
+    if stock is not None:
+        image = (f'<img alt="" src="data:image/jpeg;base64,{b64encode(photo).decode()}">'
+                 if photo else escape(name[:2].upper()))
+        thumb = f'<span class="riq-thumb">{image}</span>'
+    detail = f"{qty:,} × {money(price)}"
+    if stock is not None:
+        detail += f" · {stock:,} available"
+    st.html(f"""
+        <div class="riq-sale-line">
+          {thumb}
+          <div><strong>{escape(name)}</strong>
+               <small>{escape(sku)} · {detail}</small></div>
+          <b>{money(qty * price)}</b>
+        </div>""")
+
+
+def _cart(engine, token, key, options):
+    cart, lines = [], []
+    with st.container(border=True, key="sale_cart"):
+        st.markdown(":material/shopping_cart: **Bill items**")
+        selected = st.multiselect("Select products", list(options),
+                                  placeholder="Search by item code or name",
+                                  format_func=lambda x: f"{x} · {options[x]['name']}")
+        if not selected:
+            st.caption("Select a product to set the quantity and see the line total.")
+        ids = [options[sku]["id"] for sku in selected if options[sku]["has_photo"]]
+        photos = inventory.photos(engine, token, ids) if ids else {}
+        today = date.today()
+        for sku in selected:
+            row = options[sku]
+            a, b = st.columns([3, 1], vertical_alignment="center")
+            qty = b.number_input("Units", 1, row["stock"], 1, key=f"qty_{key}_{row['id']}")
+            line = (sku, row["name"] or sku, qty, row["selling_pence"])
+            with a:
+                _line(line, photos.get(row["id"]), row["stock"])
+            alert = inventory.expiry_status(row, today)
+            if alert:
+                st.warning(f"{alert} · {row['expiry']}. Check the product before selling.")
+            lines.append(line)
+            cart.append((row["id"], qty, row["selling_pence"]))
+    return cart, lines
+
+
+def _payment(engine, token, key, code, details, cart, lines):
+    total = sum(qty * price for _, qty, price in cart)
+    units = sum(qty for _, qty, _ in cart)
+    st.markdown(":material/payments: **Payment**")
+    st.html(f'<div class="riq-bill-total"><small>Total · {units:,} unit{"s" if units != 1 else ""}</small>'
+            f'<strong>{money(total)}</strong></div>')
+    method = st.selectbox("Method", sales.METHODS)
+    paid_key = f"paid_{key}"
+    st.session_state.setdefault(paid_key, "0.00")
+    paid = st.text_input("Amount paid (£)", key=paid_key)
+    st.button("Pay in full", icon=":material/done_all:", width="stretch",
+              disabled=not total or total > 1_000_000_000,
+              on_click=st.session_state.update, args=({paid_key: f"{total / 100:.2f}"},))
+    try:
+        payment = inventory._pence(paid, 0)
+    except ValueError as exc:
+        st.error(str(exc))
+        payment = None
+    if payment is not None:
+        if payment > total:
+            st.warning(f"Payment exceeds the total by {money(payment - total)}.")
+        else:
+            st.html(f'<div class="riq-balance">Balance due <strong>{money(total - payment)}</strong></div>')
+    incomplete = not code.strip() or (details is not None and
+                                     any(not details[k].strip() for k in ("name", "phone", "location")))
+    if incomplete:
+        st.caption("Select a customer or complete the required customer fields.")
+    elif not cart:
+        st.caption("Add at least one product to save this bill.")
+    # A changed cart or payment invalidates a pending Save click.
+    version = sales.fingerprint([code, details, cart, method, paid])
+    if st.button("Save bill", key=f"save_{key}_{version}", type="primary", width="stretch",
+                 icon=":material/receipt_long:",
+                 disabled=incomplete or not cart or payment is None or payment > total):
+        receipt = sales.checkout(engine, token, key, code, cart, paid, method, details)
+        st.session_state.receipt = dict(receipt, lines=lines, customer=code.strip().upper(), method=method)
+        del st.session_state.sale_request
+        st.rerun()
+
+
+def _bill(engine, token):
+    if st.session_state.get("receipt"):
+        _receipt(st.session_state.receipt)
         return
     options = {p["code"]: p for p in sales.products(engine, token)}
     if not options:
@@ -50,48 +148,20 @@ def _bill(engine, token):
         st.button("Open inventory", on_click=select_page, args=("Inventory",))
         return
     key = st.session_state.setdefault("sale_request", uuid4().hex)
-    code, details = _customer(engine, token)
-    with st.container(border=True):
-        st.markdown("**2. Bill items**")
-        selected = st.multiselect("Select products", list(options),
-                                  format_func=lambda x: f"{x} · {options[x]['name']}")
-        cart, total = [], 0
-        for sku in selected:
-            row = options[sku]
-            a, b, c = st.columns([2, 1, 1])
-            a.text(f"{sku} · {row['name']}")
-            a.caption(f"{money(row['selling_pence'])} each · {row['stock']} available")
-            qty = b.number_input("Units", 1, row["stock"], 1, key=f"qty_{key}_{row['id']}")
-            amount = qty * row["selling_pence"]
-            c.metric("Line total", money(amount))
-            total += amount
-            cart.append((row["id"], qty, row["selling_pence"]))
-    with st.container(border=True):
-        st.markdown("**3. Payment**")
-        a, b = st.columns(2)
-        method = a.selectbox("Method", sales.METHODS)
-        paid = b.text_input("Amount paid (£)", value="0.00")
-        payment = inventory._pence(paid, 0)
-        a.metric("Total", money(total))
-        b.metric("Balance due", money(total - payment))
-        if payment > total:
-            st.warning("Amount paid exceeds this bill.")
-        # Changing the displayed selection or prices invalidates a pending button click.
-        version = sales.fingerprint([code, details, cart, method, paid])
-        if st.button("Save bill", key=f"save_{key}_{version}", type="primary",
-                     disabled=not cart or not code.strip() or payment > total):
-            st.session_state.receipt = sales.checkout(
-                engine, token, key, code, cart, paid, method, details
-            )
-            del st.session_state.sale_request
-            st.rerun()
+    left, right = st.columns([1.75, 1])
+    with left:
+        code, details = _customer(engine, token)
+        cart, lines = _cart(engine, token, key, options)
+    with right.container(border=True, key="sale_payment"):
+        _payment(engine, token, key, code, details, cart, lines)
 
 
 def _upload(engine, token):
-    st.caption("Historical sales only · No change to shop stock or live balances.")
+    st.markdown(":material/upload_file: **Import historical sales**")
+    st.caption("This adds sales history without changing shop stock or live balances.")
     st.download_button("Download CSV template", history_csv.TEMPLATE, "sales.csv", "text/csv")
     st.caption("Use YYYY-MM-DD and GBP. Repeat the same invoice payment on each item line.")
-    file = st.file_uploader("Historical sales · UTF-8, up to 5 MB", type="csv")
+    file = st.file_uploader("Historical sales · UTF-8, up to 5 MB", type="csv", max_upload_size=5)
     if file is None:
         return
     data = file.getvalue()
@@ -101,9 +171,13 @@ def _upload(engine, token):
         for error in result["errors"][:25]:
             st.text(error)
         return
-    st.text(f"{result['lines']} lines · {result['invoices']} invoices · {result['new']} new")
+    with st.container(key="receipt_totals"):
+        for col, (label, field) in zip(st.columns(3), [("Item lines", "lines"), ("Invoices", "invoices"),
+                                                       ("New invoices", "new")]):
+            col.metric(label, result[field], border=True)
     if result.get("preview"):
-        st.dataframe(result["preview"], hide_index=True)
+        st.caption("Preview · First 10 invoices")
+        st.dataframe(result["preview"], hide_index=True, width="stretch", height="auto")
     if not result["new"]:
         st.info("All invoices are already imported.")
     elif st.button("Confirm import", type="primary", key=f"import_{sha256(data).hexdigest()}"):
@@ -115,11 +189,12 @@ def _upload(engine, token):
 
 
 def render(engine, token):
-    mode = st.radio("Sales entry mode", ["Checkout", "Historical CSV"], horizontal=True)
+    mode = st.radio("Sales entry mode", ["Checkout", "Historical CSV"], horizontal=True, label_visibility="collapsed")
     try:
         if mode == "Checkout":
             _bill(engine, token)
         else:
-            _upload(engine, token)
+            with st.container(border=True, key="sale_upload"):
+                _upload(engine, token)
     except (PermissionError, ValueError) as error:
         st.error(str(error))

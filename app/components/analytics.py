@@ -18,6 +18,8 @@ CHARTS = list(toolbar.CHARTS)
 LABELS = {"revenue": "Net sales", "orders": "Orders", "average": "Avg order value",
           "new": "New customers", "units": "Net units"}
 CURRENCY = {"revenue", "average"}
+ICONS = {"revenue": "payments", "orders": "shopping_bag", "average": "receipt_long",
+         "new": "person_add", "units": "inventory_2"}
 
 
 def value(number, key):
@@ -201,8 +203,7 @@ def _comparison(current, previous):
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
-def _performance(engine, token, source, day, period, category, data):
-    current = data["current"]
+def _performance(current, source, period):
     points = current["series"]
     slot = "months" if period == "Year" else "hours" if period == "Today" and source != "csv" else "days"
     if current["has_data"]:
@@ -211,6 +212,10 @@ def _performance(engine, token, source, day, period, category, data):
                     (f"{slot.title()} with positive sales", sum(p["revenue"] > 0 for p in points), len(points))]
         visuals.rings([(label, n, total, f"{n:,} of {total:,} " + ("orders" if i == 1 else slot))
                        for i, (label, n, total) in enumerate(measures)])
+
+
+def _targets(engine, token, source, day, period, category, data):
+    current = data["current"]
     if category is not None:
         st.caption("Select all categories to view sales targets.")
         return
@@ -236,27 +241,32 @@ def _performance(engine, token, source, day, period, category, data):
 def render(engine, token, page, defaults=None):
     defaults = defaults or toolbar.DEFAULTS
     revenue = page == "Revenue"
-    a, b, c = st.columns([1, 1, 1])
-    source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get)
+    filters = st.container(key="report_filters", gap="small")
+    a, b, c = filters.columns([1, 1, 1], vertical_alignment="bottom")
+    source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get,
+                         help="Workbook covers 1 Dec 2009 to 9 Dec 2011. CSV history stores daily dates only.")
     today = datetime.now(timezone.utc).date()
     day = b.date_input("App date", preferences(engine, token)["app_date"] if source == "retail_ii" else today,
                        min_value=date(1900, 1, 1), max_value=today, key=f"day_{page}_{source}")
     categories = stats.categories(engine, token, source)
-    category = c.selectbox("Category", categories, index=None, placeholder="All categories",
+    hint = {"retail_ii": "Categories are inferred from product descriptions.",
+            "csv": "CSV history does not contain product categories."}.get(source)
+    category = c.selectbox("Category", categories, index=None, help=hint,
+                           placeholder="Unavailable for CSV" if source == "csv" else "All categories",
                            disabled=not categories, key=f"category_{page}_{source}")
-    a, b = st.columns([3, 1], vertical_alignment="bottom")
-    period = a.radio("Period", stats.PERIODS, index=stats.PERIODS.index(defaults["period"]), horizontal=True)
+    a, b = filters.columns([2, 1], vertical_alignment="center")
+    period = a.segmented_control("Period", stats.PERIODS, default=defaults["period"],
+                                 required=True, label_visibility="collapsed")
     compare = b.toggle("Compare periods", value=defaults["compare"])
-    if source == "retail_ii":
-        st.caption("Workbook · 1 Dec 2009 – 9 Dec 2011 · Categories inferred from product descriptions.")
-    elif source == "csv":
-        st.caption("CSV history · Daily dates only. Product categories are unavailable.")
     if not day:
         st.info("Select an app date.")
         return
     data = stats.report(engine, token, source, day, period, category, page=page)
     current, previous = data["current"], data["previous"]
-    st.caption(span(current) + (f"  vs  {span(previous)}" if compare else ""))
+    dates = span(current) + (f"  vs  {span(previous)}" if compare else "")
+    with st.container(key="period_heading", horizontal=True, vertical_alignment="center"):
+        st.markdown("**Net sales**" if revenue else "**Sales activity**", width="content")
+        st.caption(dates, width="content")
     if revenue:
         now, prior = current["revenue"], previous["revenue"]
         figures = [("Net sales", value(now, "revenue"))]
@@ -264,58 +274,82 @@ def render(engine, token, page, defaults=None):
             figures += [("Previous sales", value(prior, "revenue")),
                         ("Change", value(now-prior, "revenue")),
                         ("Change (%)", delta(now, prior) or "—")]
-        for col, (label, amount) in zip(st.columns(len(figures)), figures):
-            col.metric(label, amount, border=True)
-    else:
-        keys = ["revenue", "orders", "average", "new", "units"] if data["admin"] else ["units"]
         with st.container(key="sales_summary"):
-            st.markdown("**Sales activity**")
+            for col, (label, amount) in zip(st.columns(len(figures)), figures):
+                col.metric(label, amount, border=True, height="stretch")
+    else:
+        keys = list(LABELS) if data["admin"] else ["units"]
+        with st.container(key="sales_summary"):
             for col, key in zip(st.columns(len(keys)), keys):
-                col.metric(LABELS[key], value(current[key], key),
-                           delta(current[key], previous[key]) if compare else None, border=True)
+                change = delta(current[key], previous[key]) if compare else None
+                flat = change in ("+0.0%", "-0.0%")
+                col.metric(LABELS[key], value(current[key], key), "0.0%" if flat else change,
+                           icon=f":material/{ICONS[key]}:", border=True, height="stretch",
+                           delta_color="off" if flat else "normal", delta_arrow="off" if flat else "auto")
     if revenue and compare:
         _comparison(current, previous)
-    elif not revenue and data["admin"]:
-        _performance(engine, token, source, day, period, category, data)
     if not current["has_data"]:
         st.info("No matching sales in this period. Try another app date, source or category.")
-    with st.container(border=True):
-        a, b = st.columns(2)
-        choices = ["revenue"] if revenue else keys
-        key = a.selectbox("Metric", choices, format_func=LABELS.get, disabled=len(choices)==1)
-        styles = [s for s in CHARTS if s != "Pie" or key != "average"]
-        if key != "average" and len(current["series"]) > 1:
-            styles.append("Running total")
-        preferred = defaults["chart"] if defaults["chart"] in styles else "Bar"
-        style = b.selectbox("Chart", styles, index=styles.index(preferred))
-        cumulative = style == "Running total"
-        if cumulative:
-            st.caption("Each point shows the total since the start of its period, including returns.")
-        options = {"displaylogo": False, "displayModeBar": False}
-        if style == "Pie":
-            try:
-                figure = chart(data, key, style, compare, period=period)
-            except ValueError as exc:
-                st.caption(str(exc))
-                figure = chart(data, key, "Bar", compare)
-            else:
-                group = {"Today": "day" if source == "csv" else "four-hour interval",
-                         "Week": "weekday", "Month": "weekday", "Year": "quarter"}[period]
-                if figure.data:
-                    st.caption(f"{LABELS[key]} share by {group}. Each pie totals 100% of its own period.")
-                    if compare and len(figure.data) == 1:
-                        st.caption("Only the period with a positive total is shown.")
-                elif current["has_data"]:
-                    st.caption("No positive total to divide into shares.")
-        else:
-            figure = chart(data, key, style, compare, cumulative=cumulative)
-        if figure.data:
-            st.plotly_chart(figure, width="stretch", config=options)
+    show_activity = not revenue and data["admin"] and current["has_data"]
+    area = st.container(key="sales_analysis")
+    if show_activity:
+        plot, activity = area.columns([2, 1])
+        with activity:
+            _performance(current, source, period)
+    else:
+        plot = area
+    options = {"displaylogo": False, "displayModeBar": False}
+    if current["has_data"] or (compare and previous["has_data"]):
+        with plot.container(border=True, key="sales_plot"):
+            key = _sales_chart(data, revenue, period, source, compare, defaults, options)
         if compare and current["has_data"] and previous["has_data"]:
-            st.markdown(f"**{LABELS[key]} · change from previous period**")
-            st.caption("Teal shows an increase. Orange shows a decrease. Each bar compares "
-                       "one matching time slot. Unmatched dates and missing averages are omitted.")
-            st.plotly_chart(change_bars(data, key), width="stretch", config=options)
+            with st.container(border=True):
+                st.markdown(f"**{LABELS[key]} change from previous period**")
+                st.caption("Teal shows an increase and orange a decrease. Only matching time slots are compared.")
+                st.plotly_chart(change_bars(data, key), width="stretch", config=options)
+    if not revenue and data["admin"]:
+        _targets(engine, token, source, day, period, category, data)
+    _details(engine, token, data, source, category, revenue, options)
+
+
+def _sales_chart(data, revenue, period, source, compare, defaults, options):
+    current = data["current"]
+    keys = list(LABELS) if data["admin"] else ["units"]
+    a, b = st.columns(2)
+    choices = ["revenue"] if revenue else keys
+    key = a.selectbox("Metric", choices, format_func=LABELS.get, disabled=len(choices)==1)
+    styles = [s for s in CHARTS if s != "Pie" or key != "average"]
+    if key != "average" and len(current["series"]) > 1:
+        styles.append("Running total")
+    preferred = defaults["chart"] if defaults["chart"] in styles else "Bar"
+    style = b.selectbox("Chart", styles, index=styles.index(preferred))
+    cumulative = style == "Running total"
+    if cumulative:
+        st.caption("Each point shows the total since the start of its period, including returns.")
+    if style == "Pie":
+        try:
+            figure = chart(data, key, style, compare, period=period)
+        except ValueError as exc:
+            st.caption(str(exc))
+            figure = chart(data, key, "Bar", compare)
+        else:
+            group = {"Today": "day" if source == "csv" else "four-hour interval",
+                     "Week": "weekday", "Month": "weekday", "Year": "quarter"}[period]
+            if figure.data:
+                note = "Only positive periods shown." if compare and len(figure.data) == 1 else "Share of each period."
+                st.caption(f"{LABELS[key]} by {group} · {note}")
+            elif current["has_data"]:
+                st.caption("No positive total to divide into shares.")
+    else:
+        figure = chart(data, key, style, compare, cumulative=cumulative)
+    if figure.data:
+        figure.update_layout(height=300, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(figure, width="stretch", config=options)
+    return key
+
+
+def _details(engine, token, data, source, category, revenue, options):
+    current = data["current"]
     if data["admin"]:
         st.caption("Net sales include refunds. Orders count distinct purchase bills. "
                    "New customers made their first purchase in this source during the period.")

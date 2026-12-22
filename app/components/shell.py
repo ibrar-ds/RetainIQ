@@ -33,10 +33,10 @@ def appearance() -> None:
     st.html(Path(__file__).with_name("visuals.css"))
     st.html("""
     <style>
-    .stMainBlockContainer {padding-top:3.75rem;max-width:1250px}
+    .stMainBlockContainer {padding:3.8rem clamp(1.5rem,3vw,3rem) 4rem;max-width:1350px}
     [data-testid="stMain"] h1 {
-        font-size:clamp(1.8rem,3vw,2.55rem); letter-spacing:-.035em;
-        padding-bottom:.4rem; line-height:1.15;
+        font-size:clamp(1.7rem,2.5vw,2.15rem); letter-spacing:-.035em;
+        padding:.45rem 0 .15rem; line-height:1.15;
     }
     [data-testid="stHeader"] {box-shadow:0 1px 0 #8297AC33}
     [data-testid="stMetric"], [data-testid="stForm"] {
@@ -84,9 +84,12 @@ def appearance() -> None:
     .riq-account strong {font-size:1rem; overflow-wrap:anywhere}
     .riq-account small {display:block; color:var(--riq-accent); font-weight:600}
     [data-testid="stSidebar"] .st-key-logout button[kind] {
-        margin-top:4px; border:1px solid var(--riq-line); border-radius:10px;
+        margin-top:4px; box-shadow:inset 0 0 0 1px var(--riq-line); border-radius:10px;
     }
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {color:var(--riq-muted)}
+    [data-testid="stApp"] [data-testid="stCaptionContainer"],
+    [data-testid="stApp"] [data-testid="stCaptionContainer"] p {
+        color:var(--riq-muted) !important; opacity:1;
+    }
     [data-testid="stSidebar"] button[kind] > div,
     [data-testid="stSidebar"] button[kind] [data-has-shortcut] {
         display:flex !important; justify-content:flex-start !important;
@@ -96,7 +99,12 @@ def appearance() -> None:
         display:inline-flex; width:22px; justify-content:center; font-size:20px;
     }
     [data-testid="stSidebar"] hr {margin:.65rem 0;border-color:#8297AC55}
-    [data-testid="stSidebar"] [data-testid="stSidebarHeader"] {height:2.5rem}
+    [data-testid="stSidebar"] [data-testid="stSidebarHeader"] {height:2.25rem}
+    @media(min-width:761px) and (max-height:800px) {
+        [data-testid="stSidebar"] .stVerticalBlock {row-gap:2px !important}
+        [data-testid="stSidebar"] button[kind] {min-height:37px !important}
+        [data-testid="stSidebar"] hr {margin:.4rem 0}
+    }
     [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
     [data-testid="stMetricValue"] > div {white-space:normal}
     :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
@@ -105,10 +113,10 @@ def appearance() -> None:
     [data-baseweb="tab-list"] {overflow-x:auto;padding:5px}
     [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:.25rem}
     @media (max-width:760px) {
-        .stMainBlockContainer {padding:3.75rem 1rem 2rem}
+        .stMainBlockContainer {padding:3.8rem 1rem 2rem}
         [data-testid="stSidebar"] button[kind] {min-height:44px !important}
         [data-testid="stMain"] [data-testid="stColumn"] {min-width:100% !important}
-        [data-testid="stMain"] button {min-height:44px}
+        [data-testid="stMain"] button:not([data-testid="stTooltipIcon"]) {min-height:44px}
         h1 {overflow-wrap:anywhere}
     }
     [data-testid="stSidebar"] .stVerticalBlock {gap:4px}

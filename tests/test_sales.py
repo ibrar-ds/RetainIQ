@@ -31,6 +31,45 @@ def shop(tmp_path):
     db.dispose()
 
 
+def test_checkout_review_and_new_bill(shop):
+    from streamlit.testing.v1 import AppTest
+
+    db, _, staff, pid, _ = shop
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.sales import render
+render(st.session_state.engine, st.session_state.token)
+""", default_timeout=30)
+    app.session_state["engine"] = db
+    app.session_state["token"] = staff
+    app.run()
+    app.radio[1].set_value("New customer").run()
+    for label, value in [("Customer code *", "NEW1"), ("Full name *", "Test Buyer"), ("Phone *", "01234567")]:
+        next(w for w in app.text_input if w.label == label).set_value(value)
+    next(w for w in app.selectbox if w.label == "Location *").select("Islamabad")
+    app.multiselect[0].set_value(["P", "B"]).run()
+
+    def button(label):
+        return next(b for b in app.button if b.label == label)
+
+    def paid():
+        return next(w for w in app.text_input if w.label == "Amount paid (£)")
+
+    paid().set_value("251").run()
+    assert app.warning and button("Save bill").disabled
+    paid().set_value("invalid").run()
+    assert app.error and button("Save bill").disabled
+    button("Pay in full").click().run()
+    assert paid().value == "250.00" and not button("Save bill").disabled
+    assert inventory.ledger(db, staff, pid)[0]["balance"] == 5
+    button("Save bill").click().run()
+    assert not app.exception and app.session_state["receipt"]["balance"] == 0
+    assert len(app.session_state["receipt"]["lines"]) == 2
+    assert inventory.ledger(db, staff, pid)[0]["balance"] == 4
+    button("New bill").click().run()
+    assert not app.multiselect[0].value and paid().value == "0.00"
+
+
 def test_partial_and_replay(shop):
     db, admin, staff, a, b = shop
     args = (db, staff, "same", "001", [(a, 2, 15000), (b, 1, 10000)], "250", "Card", CUSTOMER)

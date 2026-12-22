@@ -1,10 +1,12 @@
 """Authenticated, user-specific dashboard defaults and toolbar summaries."""
 
 from contextlib import contextmanager
+from datetime import date, timedelta
 import json
 
 from app.services import auth
 from app.services.analytics import PERIODS
+from app.services.inventory import EXPIRY_DAYS
 
 CHARTS = ("Pie", "Bar", "Line")
 DEFAULTS = dict(period="Month", chart="Pie", compare=True, low=True)
@@ -46,12 +48,15 @@ def summary(engine, token) -> dict:
     with _session(engine, token) as (conn, actor):
         run = conn.exec_driver_sql
         settings = _read(run, actor.id)
+        cutoff = (date.today() + timedelta(days=EXPIRY_DAYS)).isoformat()
         products = run("""
-            SELECT code,name,stock,reorder_level,count(*) OVER () AS total
+            SELECT code,name,stock,reorder_level,
+                   CASE WHEN stock>0 AND expiry<=? THEN expiry END AS expiry,
+                   count(*) OVER () AS total
             FROM products WHERE source='live' AND active=1
-            AND (stock=0 OR (? AND stock>0 AND stock<=reorder_level))
-            ORDER BY stock,code LIMIT 8
-        """, (settings["low"],)).mappings().all()
+            AND (stock=0 OR (? AND stock>0 AND stock<=reorder_level) OR (stock>0 AND expiry<=?))
+            ORDER BY stock=0 DESC, expiry IS NULL, expiry, stock,code LIMIT 8
+        """, (cutoff, settings["low"], cutoff)).mappings().all()
         return dict(settings=settings, products=products,
                     count=products[0]["total"] if products else 0)
 

@@ -1,11 +1,14 @@
 """Inventory service tests with isolated SQLite files and generated credentials."""
 
 import secrets
+from datetime import date, timedelta
+from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from app.db.database import engine_for, migrate
-from app.services import auth
+from app.services import auth, toolbar
 from app.services import inventory as inv
 
 DETAILS = dict(name="Travel bag", category="Accessories", brand="Test", barcode="00042",
@@ -25,6 +28,42 @@ def shop(tmp_path):
     staff = auth.login(engine, "clerk", password)
     yield engine, admin, staff
     engine.dispose()
+
+
+def test_photo_lifecycle_and_permissions(shop):
+    db, admin, staff = shop
+    stream = BytesIO()
+    Image.new("RGBA", (800, 400)).save(stream, "PNG")
+    with pytest.raises(ValueError):
+        inv.save(db, admin, NEW, photo=b"not an image")
+    assert not inv.catalogue(db, admin)
+    pid = inv.save(db, admin, NEW, photo=stream.getvalue())
+    assert inv.catalogue(db, staff, "test")[0]["has_photo"]
+    with pytest.raises(PermissionError):
+        inv.photos(db, "bad-token", [pid])
+    inv.save(db, staff, DETAILS, pid)
+    saved = inv.photos(db, staff, [pid])[pid]
+    with Image.open(BytesIO(saved)) as image:
+        assert image.format == "JPEG" and image.size == (512, 256)
+    inv.save(db, admin, DETAILS, pid, remove_photo=True)
+    assert not inv.photos(db, admin, [pid])
+
+
+def test_expiry_alerts_and_stale_adjustment(shop):
+    db, admin, staff = shop
+    today = date.today()
+    for offset, label in [(-1, "Expired"), (0, "Due soon"), (30, "Due soon"), (31, "")]:
+        expiry = (today + timedelta(days=offset)).isoformat()
+        pid = inv.save(db, admin, dict(NEW, code=f"P{offset}", expiry=expiry))
+        row = next(r for r in inv.catalogue(db, staff) if r["id"] == pid)
+        assert inv.expiry_status(row, today) == label
+        assert not inv.expiry_status(dict(row, stock=0), today)
+        assert not inv.expiry_status(dict(row, active=0), today)
+    assert toolbar.summary(db, staff)["count"] == 3
+    inv.adjust(db, admin, pid, 1, "Delivery", expected_stock=6)
+    with pytest.raises(ValueError, match="Stock changed"):
+        inv.adjust(db, staff, pid, 1, "Delivery", expected_stock=6)
+    assert inv.ledger(db, admin, pid)[0]["balance"] == 7
 
 
 def test_category_suggestions():

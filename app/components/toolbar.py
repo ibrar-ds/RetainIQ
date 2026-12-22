@@ -1,5 +1,6 @@
 """Quick tools for signed-in users."""
 
+from datetime import date
 from html import escape
 
 import streamlit as st
@@ -26,7 +27,10 @@ def _alerts(data):
         for item in data["products"]:
             stock = item["stock"]
             label = "Out of stock" if stock == 0 else f"{stock} left · Reorder at {item['reorder_level']}"
-            _entry(f"{item['code']} · {item['name'] or 'Unnamed product'}", label, stock == 0)
+            if item["expiry"]:
+                when = date.fromisoformat(item["expiry"])
+                label += f" · {'Expired' if when < date.today() else 'Expires'} {when:%d %b %Y}"
+            _entry(f"{item['code']} · {item['name'] or 'Unnamed product'}", label, stock == 0 or bool(item["expiry"]))
     if count > len(data["products"]):
         st.caption(f"{count - len(data['products'])} more in Inventory")
     st.button("Open inventory", key="quick_inventory", on_click=select_page,

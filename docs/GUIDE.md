@@ -13,7 +13,7 @@ Start with the [PowerShell setup and demo](../README.md#quick-start) in a clean 
 
 After signing in, use the three icons beside Theme. Open a panel to refresh its contents. Press Escape to close it.
 
-- **Alerts** lists up to eight active Live shop products, empty stock first. The amber dot indicates a current stock issue. Low stock means a positive quantity at or below the item's reorder level. Open Inventory for the full list. These alerts are independent of the selected dashboard source and date.
+- **Alerts** lists up to eight active Live shop products, empty stock first. The amber dot indicates a stock or expiry issue. Low stock means a positive quantity at or below the item's reorder level. Expiry reminders stay enabled even when low-stock alerts are muted. Open Inventory for the full list. These alerts are independent of the selected dashboard source and date.
 - **Recent activity** shows the latest ten recorded events in UTC. Admin sees activity across the shop. Staff see only events linked to their own account. Detailed audit records remain under Users and settings for Admin.
 - **Quick settings** saves your default Dashboard and Revenue period, chart and comparison preference. You can also mute low-stock alerts. Empty-stock warnings stay enabled. Pie is the default for new accounts and replaces any saved Area choice. Existing Bar or Line preferences are preserved. Your choices are tied to your account. Admin can open Users and shop settings for shared defaults and backups.
 
@@ -116,10 +116,24 @@ Use a licensed local workbook in the expected two-sheet format. Configure the lo
 
 Check the [audit definitions](DATA_DICTIONARY.md), [feature cutoffs](CHURN_FEATURES.md), [training report](CHURN_TRAINING.md) and [forecast backtests](FORECAST.md). As Admin select Workbook and the matching app date. Use Refresh scores on Churn risk and Refresh Predictions on Forecast. Check versions and stale warnings. A different dataset or cutoff can change eligibility and scores. Keep all outputs local. Load only trusted artifacts.
 
+## Reviewing a sale
+
+In **Sales entry → Checkout**, enter an existing customer's exact code, phone or name, or choose **New customer**. Search by product code or name and set the units for each line. Check any expiry warning before proceeding. The payment panel shows the current total and remaining balance.
+
+**Pay in full** fills the amount with the current total. Review it again if quantities change. Enter a smaller amount for a partial payment or zero for an unpaid bill. Only **Save bill** records the sale and deducts stock. Review the receipt before choosing **New bill**.
+
+For **Historical CSV**, use the downloadable template and check the invoice counts before confirming. This import leaves live stock and payments unchanged.
+
 ## Editable suggestions
 
 Click to select a suggestion or type a new value and press Enter. Save the form to apply it. Inventory reuses active items' names, categories, brands, units, shelves and supplier entries. Product searches suggest matching catalogue names. Stock adjustment reasons, customer block and unblock reasons, new customer cities and support subjects use separate starter lists. Custom entries in these fields apply to that record only.
 
 ## Finding and editing inventory items
+
+Switch between **Table** and **Cards** to compare quantities or identify items visually. Search by code, name, brand or barcode. **Manage** selects the product for editing. **Adjust stock** previews the balance before saving a signed quantity and a reason. If another transaction changes the balance, reopen the dialog to review the updated count.
+
+**Product photo** accepts a still JPEG, PNG or WebP up to 5 MB and 16 megapixels. Saving creates a JPEG thumbnail up to 512 pixels on its longest side. The database backup includes thumbnails. Keep originals separately. To clear a photo, check **Remove saved photo** and save the changes.
+
+**Expiry** uses the computer's local date. Active products with stock remaining appear as **Expired** after the recorded date or **Due soon** from today through 30 days ahead. A missing date produces no alert. The product has one expiry date across all units. Alerts do not block checkout.
 
 In Add item, enter an existing code or choose an exact active name with the code blank. Select the matching code if several products share the name. Review the loaded details and click Save changes to update the item. Enter never saves a product. Use Adjust stock for deliveries. For a new variant enter its new code first. Category suggestions use saved categories and common product keywords. Select or type a different category as needed. Barcode is optional. Lead time is the number of days between ordering and receiving stock.

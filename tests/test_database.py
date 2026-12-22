@@ -32,11 +32,28 @@ def snapshot(folder, price="1.125", pence=113):
                    folder / "lines2.parquet")
 
 
+def test_photo_upgrade_preserves_existing_products(tmp_path, monkeypatch):
+    from app.db import database
+
+    db = engine_for(tmp_path / "previous.sqlite3")
+    with monkeypatch.context() as patch:
+        patch.setattr(database, "MIGRATIONS", database.MIGRATIONS[:5])
+        migrate(db)
+    with db.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO products(source,code,stock) VALUES ('live','OLD',7)")
+    migrate(db)
+    migrate(db)
+    with db.connect() as conn:
+        assert conn.exec_driver_sql("SELECT stock FROM products WHERE code='OLD'").scalar_one() == 7
+        assert conn.exec_driver_sql("SELECT count(*) FROM product_images").scalar_one() == 0
+    db.dispose()
+
+
 def test_connections_and_constraints(engine):
     with engine.connect() as a, engine.connect() as b:
         for con in (a, b):
             assert con.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
-            assert con.exec_driver_sql("PRAGMA user_version").scalar() == 5
+            assert con.exec_driver_sql("PRAGMA user_version").scalar() == 6
     with engine.begin() as con:
         for statement in (
             "INSERT INTO products(source,code,stock) VALUES ('live','X',-1)",

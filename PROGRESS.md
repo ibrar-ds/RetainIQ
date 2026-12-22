@@ -467,3 +467,19 @@ Clarified the Notes label and required-field hint in app/components/inventory.py
 ## README and local verification
 
 Reduced README.md from 175 to 25 lines and retained the setup, demo and configuration anchors. Checked local documentation links and reviewed the staged files. Project venv python -m pip check passed and python -m pytest -q --tb=short passed all 78 tests with 12 Prophet dependency warnings. No pending build checks. Publication awaits approval.
+
+## UI review after handover — Dashboard and Revenue
+
+Updated app/main.py, app/components/{analytics.py,shell.py,theme.html,visuals.css} and tests/browser_smoke.py. The Dashboard now groups sales cards, charts and period controls, with a compact mobile layout. Shared sidebar and header spacing also changed. Project venv python -m pytest -q --tb=short passed 78 tests with 12 Prophet dependency warnings. The isolated Chrome smoke test covered all eleven pages at 1366px and 390px. A separate synthetic workbook check exercised both periods and all three themes. Manual review — compare the Dashboard in Month and Week and review Revenue. The remaining page-specific design review is pending. No commit or push.
+
+## Inventory redesign
+
+Updated inventory and toolbar components and services, visuals.css, requirements.txt, docs/GUIDE.md, database.py and migration 006_product_images.sql. Added tests in test_inventory.py, test_database.py and test_foundation.py. New features include paginated product cards, optional thumbnail uploads, stock and expiry indicators, brand search and a balance preview with stale-stock protection. Expiry alerts cover active stock with dates up to 30 days ahead and do not prevent checkout.
+
+A private pre-migration backup passed quick_check and was excluded from Git. Local sign-in page and schema 6 verified. Project venv pip check passed. python -m pytest -q --tb=short passed 80 tests with 12 upstream warnings. The subsequent database suite passed all four tests including a new version 5 upgrade check. Chrome tested 11 pages at two widths plus photo upload, expiry filtering, stock adjustment and three themes on temporary products. Manual check — open Inventory, choose Cards, select Manage and preview Adjust stock. Next design review is Sales entry. No commit or push.
+
+## Sales entry redesign
+
+Updated app/components/sales.py and visuals.css, app/services/sales.py, tests/test_sales.py and docs/GUIDE.md. Checkout now shows a responsive payment panel, item thumbnails, expiry warnings, amount shortcut and itemised receipt. Historical CSV includes counts before confirmation. No transaction or schema changes.
+
+Project venv python -m pytest -q --tb=short tests/test_sales.py tests/test_foundation.py tests/test_customers.py tests/test_inventory.py passed 29 tests. The subsequent new checkout review test passed separately. Chrome verified sample photo, stock, expiry reminder, full payment, receipt, new bill and CSV import using an isolated shop. Checkout was checked in three themes at 1366 and 390 pixels. Manual review — select a product and compare the balance before and after Pay in full. Next page is Churn risk. No commit or push.
