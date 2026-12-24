@@ -117,8 +117,9 @@ def appearance() -> None:
     }
     [data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.85rem);overflow-wrap:anywhere}
     [data-testid="stMetricValue"] > div {white-space:normal}
-    :is(button,a,input,textarea,select,[role="tab"],[role="combobox"]):focus-visible {
-        outline:3px solid #458CF5 !important;outline-offset:2px;
+    /* Streamlit highlights the whole field. An inner outline is clipped beside icons. */
+    :is(button,a,select,[role="tab"]):focus-visible {
+        outline:2px solid var(--riq-accent) !important;outline-offset:2px;
     }
     [data-baseweb="tab-list"] {overflow-x:auto;padding:5px}
     [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {padding-top:.25rem}

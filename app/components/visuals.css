@@ -50,7 +50,7 @@
 }
 [data-testid="stMain"] [role="radiogroup"] label:hover {background:var(--riq-hover)}
 [data-testid="stMain"] [role="radiogroup"] label:has(input:focus-visible) {
-    outline:3px solid #458CF5; outline-offset:2px;
+    outline:2px solid var(--riq-accent); outline-offset:2px;
 }
 :is(.st-key-sale_modes,.st-key-sale_customer,.st-key-ledger_filters,.st-key-stock_comparison,
     .st-key-forecast_chart) [role="radiogroup"] label:has(input:checked) {

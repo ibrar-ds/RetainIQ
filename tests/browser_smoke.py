@@ -41,8 +41,23 @@ def check(page, secret):
         form = page.locator(".st-key-access_panel").bounding_box()
         assert form and form["width"] <= min(465, width), (width, form)
         assert abs(form["x"] + form["width"]/2 - width/2) < 15, (width, form)
+    def check_field_focus():
+        for label in ("Username", "Password"):
+            field = page.get_by_label(label, exact=True)
+            field.click()
+            assert field.evaluate("e => getComputedStyle(e).outlineStyle === 'none'"), label
+            page.wait_for_function("""label => {
+                const field = document.activeElement;
+                return field.getAttribute('aria-label') === label &&
+                    getComputedStyle(field.parentElement).borderColor !==
+                    getComputedStyle(document.querySelector('input:not(:focus)[data-testid="stTextInputField"]').parentElement).borderColor;
+            }""", arg=label)
+
+    check_field_focus()
     theme("White", "rgb(255, 255, 255)")
+    check_field_focus()
     theme("Black", "rgb(0, 0, 0)")
+    check_field_focus()
     page.reload()
     page.wait_for_function("document.documentElement.dataset.riq === 'Black'")
     theme("Default", "rgb(12, 21, 35)")
