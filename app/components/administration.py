@@ -45,14 +45,15 @@ def _edit(engine, token, users, actor):
 
 def _settings(engine, token, current):
     with st.form("preferences"):
-        st.markdown("**Prediction settings**")
+        st.markdown(":material/insights: **Prediction settings**")
         a, b = st.columns(2)
         horizon = a.number_input("Churn horizon (days)", 1, 365, current["horizon"])
         day = b.date_input("Workbook app date", current["app_date"],
                            min_value=admin.FIRST, max_value=admin.DEMO_DATE)
         st.caption("Changing the horizon requires a matching trained model. Changing the workbook "
                    "date may require new forecasts. Live transactions keep their actual dates.")
-        st.markdown("**New product defaults**")
+        st.divider()
+        st.markdown(":material/inventory_2: **New product defaults**")
         a, b = st.columns(2)
         low = a.number_input("Low-stock limit (units)", 0, 1_000_000_000, current["low_stock"])
         lead = b.number_input("Default lead time (days)", 0, 3650, current["lead_days"])
@@ -71,7 +72,9 @@ def _directory(users: list[dict], actor: int) -> None:
     with st.container(key="sales_summary"):
         for col, label, n in zip(st.columns(4), ("Accounts", "Active admins", "Active staff", "Inactive"),
                                  (len(users), admins, staff, len(users) - admins - staff)):
-            col.metric(label, n, border=True)
+            icon = {"Accounts": "groups", "Active admins": "admin_panel_settings",
+                    "Active staff": "badge", "Inactive": "person_off"}[label]
+            col.metric(label, n, border=True, icon=f":material/{icon}:", height="stretch")
     st.dataframe([{"Username": u["username"], "Role": u["role"],
                    "Status": "Active" if u["active"] else "Inactive",
                    "Account": "You" if u["id"] == actor else ""} for u in users],
@@ -82,7 +85,8 @@ def _activity(events: list[dict]) -> None:
     if not events:
         st.info("No activity on this page. Choose an earlier page.")
         return
-    term = st.text_input("Search this page by user or action", max_chars=100).strip().casefold()
+    term = st.text_input("Search this page by user or action", max_chars=100,
+                         icon=":material/search:", placeholder="Username or action").strip().casefold()
     matches = [r for r in events if term in (r["Actor"] or "").casefold()
                or term in r["Action"].replace("_", " ").casefold() or term in r["Action"].casefold()]
     st.caption(f"Showing {len(matches)} of {len(events)} events on this page · Newest first · UTC")
@@ -109,7 +113,7 @@ def render(engine, token, create_staff):
     with users:
         with overview.container():
             _directory(data["users"], data["actor"])
-        with edit.container(border=True):
+        with edit.container(border=True, key="account_access"):
             _edit(engine, token, data["users"], data["actor"])
     with settings:
         _settings(engine, token, data["settings"])
@@ -194,11 +198,13 @@ def _faq(is_admin: bool) -> None:
             "Where are the support messages?":
                 "Open Users and settings and choose Local inbox to read the latest 50 submissions.",
         })
-    query = st.text_input("Search questions and answers", max_chars=100,
+    query = st.text_input("Search questions and answers", max_chars=100, icon=":material/search:",
                           placeholder="Try stock, password or forecast").strip().casefold()
     matches = [(q, a) for q, a in questions.items() if query in f"{q} {a}".casefold()]
     if not matches:
         st.info("No matching questions. Try a shorter phrase or open Contact to ask your Admin.")
+    elif query:
+        st.caption(f"Showing {len(matches)} of {len(questions)} questions")
     for question, answer in matches:
         with st.expander(question, expanded=bool(query)):
             st.write(answer)

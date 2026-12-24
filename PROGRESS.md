@@ -583,3 +583,9 @@ Dashboard commit 8d5af41 was pushed and verified on main. Updated app/components
 With TEMP and TMP under .venv, ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_inventory.py tests/test_foundation.py`. One test tried to submit a disabled button before rerendering the dialog. Updated the test to verify the enabled state after preview. Then `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed all 98 tests with 12 upstream Prophet warnings. With `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, `.\.venv\Scripts\python.exe tests/browser_smoke.py` passed in Chrome 159, including a synthetic delivery and all 11 layouts at widths 1366 and 390.
 
 No numbered prompt remains. Inventory publication and moving to Sales entry await approval.
+
+## Interface update across all pages
+
+Updated app/main.py and app/components/{shell.py,visuals.css,analytics.py,sales.py,customers.py,churn.py,forecast.py,insights.py,reports.py,administration.py}. Sign-in and all eleven pages use the existing theme palettes. Shared headers, filter panels, responsive tabs, checkout labels, ledger totals and summary cards changed. No service, schema or model changes.
+
+Updated tests/browser_smoke.py and tests/test_customers.py. With TEMP and TMP under .venv, the first run of `.\.venv\Scripts\python.exe -m pytest -q --tb=short` exposed a duplicate container key in two ledger tests. Separated bill and account summaries. Ran `.\.venv\Scripts\python.exe -m pytest -q --failed-first --tb=short` with 98 passing tests and 12 upstream Prophet warnings. With `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, `.\.venv\Scripts\python.exe tests/browser_smoke.py` passed in Chrome 159 with isolated data at 1366 and 390 pixels. No numbered prompt remains. Inventory and this interface update await GitHub publication approval.

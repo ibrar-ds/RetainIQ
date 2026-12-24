@@ -55,6 +55,7 @@ def _format(label: str, value) -> str:
 
 def render(engine, token):
     with st.container(border=True, key="export_filters"):
+        st.markdown(":material/tune: **Report filters**")
         filters = _filters(engine, token)
     kind, source = filters.report, filters.source
     try:
@@ -77,7 +78,7 @@ def render(engine, token):
     metrics = {"Matching rows": result.count, **result.totals}
     with st.container(key="sales_summary"):
         for col, (label, value) in zip(st.columns(len(metrics)), metrics.items()):
-            col.metric(label, _format(label, value), border=True)
+            col.metric(label, _format(label, value), border=True, height="stretch")
     if result.indicators:
         with st.expander("Breakdown across all matching records"):
             st.caption("Each ring excludes unknown values. Read from outside to inside.")
@@ -88,7 +89,7 @@ def render(engine, token):
             for fmt in reports.FORMATS:
                 name = kind.lower().replace(" ", "_")
                 st.download_button("Download Excel" if fmt == "xlsx" else "Download CSV",
-                                   icon=":material/download:",
+                                   icon=":material/table_view:" if fmt == "xlsx" else ":material/download:",
                                    data=partial(reports.download, engine, token, filters, fmt),
                                    file_name=f"retainiq_{source}_{name}.{fmt}", mime=reports.FORMATS[fmt],
                                    on_click="ignore", type="primary" if fmt == "xlsx" else "secondary")

@@ -19,7 +19,7 @@ def money(pence):
 
 def _customer(engine, token):
     with st.container(border=True, key="sale_customer"):
-        st.markdown(":material/person: **Customer details**")
+        st.markdown(":material/person: **1 · Customer details**")
         mode = st.radio("Customer", ["Existing customer", "New customer"], horizontal=True, label_visibility="collapsed")
         if mode == "Existing customer":
             query = st.text_input("Exact code, phone or name", max_chars=100)
@@ -74,7 +74,7 @@ def _line(line, photo=None, stock=None):
 def _cart(engine, token, key, options):
     cart, lines = [], []
     with st.container(border=True, key="sale_cart"):
-        st.markdown(":material/shopping_cart: **Bill items**")
+        st.markdown(":material/shopping_cart: **2 · Bill items**")
         selected = st.multiselect("Select products", list(options),
                                   placeholder="Search by item code or name",
                                   format_func=lambda x: f"{x} · {options[x]['name']}")
@@ -101,7 +101,7 @@ def _cart(engine, token, key, options):
 def _payment(engine, token, key, code, details, cart, lines):
     total = sum(qty * price for _, qty, price in cart)
     units = sum(qty for _, qty, _ in cart)
-    st.markdown(":material/payments: **Payment**")
+    st.markdown(":material/payments: **3 · Payment**")
     st.html(f'<div class="riq-bill-total"><small>Total · {units:,} unit{"s" if units != 1 else ""}</small>'
             f'<strong>{money(total)}</strong></div>')
     method = st.selectbox("Method", sales.METHODS)
@@ -144,8 +144,11 @@ def _bill(engine, token):
         return
     options = {p["code"]: p for p in sales.products(engine, token)}
     if not options:
-        st.info("No active items in stock. Add or restock a product in Inventory first.")
-        st.button("Open inventory", on_click=select_page, args=("Inventory",))
+        with st.container(key="sale_empty", border=True):
+            st.markdown(":material/inventory_2: **Stock needed for checkout**")
+            st.info("No active items in stock. Add a product or record a delivery to start a bill.")
+            st.button("Open inventory", icon=":material/arrow_forward:", type="primary",
+                      on_click=select_page, args=("Inventory",))
         return
     key = st.session_state.setdefault("sale_request", uuid4().hex)
     left, right = st.columns([1.75, 1])
@@ -159,7 +162,8 @@ def _bill(engine, token):
 def _upload(engine, token):
     st.markdown(":material/upload_file: **Import historical sales**")
     st.caption("This adds sales history without changing shop stock or live balances.")
-    st.download_button("Download CSV template", history_csv.TEMPLATE, "sales.csv", "text/csv")
+    st.download_button("Download CSV template", history_csv.TEMPLATE, "sales.csv", "text/csv",
+                       icon=":material/download:")
     st.caption("Use YYYY-MM-DD and GBP. Repeat the same invoice payment on each item line.")
     file = st.file_uploader("Historical sales · UTF-8, up to 5 MB", type="csv", max_upload_size=5)
     if file is None:
@@ -189,7 +193,9 @@ def _upload(engine, token):
 
 
 def render(engine, token):
-    mode = st.radio("Sales entry mode", ["Checkout", "Historical CSV"], horizontal=True, label_visibility="collapsed")
+    with st.container(key="sale_modes"):
+        mode = st.radio("Sales entry mode", ["Checkout", "Historical CSV"], horizontal=True,
+                        label_visibility="collapsed")
     try:
         if mode == "Checkout":
             _bill(engine, token)

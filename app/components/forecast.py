@@ -56,7 +56,7 @@ def _chart(item, dates, cutoff, style):
 
 
 def render(engine, token):
-    with st.container(horizontal=True, vertical_alignment="bottom"):
+    with st.container(horizontal=True, vertical_alignment="bottom", key="forecast_controls", border=True):
         source = st.selectbox("Source", list(forecast.SOURCES), format_func=forecast.SOURCES.get,
                               key="forecast_source")
         data = forecast.snapshot(engine, token, source)
@@ -91,14 +91,14 @@ def render(engine, token):
             total = sum(item["estimates"])
             with col.container(border=True):
                 if item["target"] == "Revenue":
-                    st.metric("Estimated net sales", f"£{total:,.2f}")
+                    st.metric("Estimated net sales", f"£{total:,.2f}", icon=":material/payments:")
                 else:
-                    st.metric("Estimated units sold", f"{total:,.1f}")
+                    st.metric("Estimated units sold", f"{total:,.1f}", icon=":material/inventory_2:")
                 st.caption(_comparison(item))
     labels = {r["target"]: r for r in totals}
     labels.update({f"{r['code']} · {r['name']}": r for r in products})
-    with st.container(border=True):
-        a, b = st.columns([3, 1])
+    with st.container(border=True, key="forecast_chart"):
+        a, b = st.columns([3, 1.5])
         item = labels[a.selectbox("Daily history and estimates", list(labels))]
         style = b.radio("Chart", ["Line", "Bar"], horizontal=True)
         estimates = item["estimates"]
@@ -109,7 +109,8 @@ def render(engine, token):
             summary += " · Same estimate every day"
         else:
             summary += f" · First peak · {_amount(peak, revenue)} on {dates[estimates.index(peak)]}"
-        st.caption(summary)
+        with st.container(key="forecast_result"):
+            st.caption(summary)
         _chart(item, dates, data["cutoff"], style)
         if data["admin"]:
             st.caption(f"{item['method']} · {HELP[item['method']]}")

@@ -1,3 +1,99 @@
+/* Keep page headings and controls consistent across all three palettes. */
+[data-testid="stMain"] .st-key-sign_in {
+    max-width:460px; margin-inline:auto; padding-top:clamp(12px,7vh,72px);
+}
+.st-key-sign_in .riq-brand {justify-content:center}
+.st-key-sign_in [data-testid="stCaptionContainer"] {text-align:center}
+:is(.st-key-staff_panel,.st-key-access_panel) {
+    background:var(--riq-panel); border:1px solid var(--riq-line); border-radius:16px; padding:22px;
+}
+[data-testid="stMain"] :is(.st-key-staff_panel,.st-key-access_panel) [data-testid="stForm"] {
+    background:transparent; box-shadow:none; padding:0;
+}
+.st-key-page_heading {gap:14px; padding-block:6px 4px; flex-wrap:nowrap}
+.st-key-page_heading [data-testid="stMarkdownContainer"] p:has(> span) {
+    display:grid; place-items:center; width:50px; height:50px; border-radius:15px;
+    background:var(--riq-active); color:var(--riq-accent); font-size:27px;
+}
+[data-testid="stMain"] .st-key-page_intro h1 {padding:0; line-height:1.15}
+.st-key-page_intro [data-testid="stCaptionContainer"] p {color:var(--riq-muted); line-height:1.4}
+[data-testid="stMain"] h3 {font-size:1.18rem; line-height:1.35; padding-block:6px}
+:is(.st-key-report_filters,.st-key-revenue_comparison,.st-key-ledger_filters,
+    .st-key-customer_ranking,.st-key-ledger_receipt,.st-key-sale_empty,.st-key-risk_controls,
+    .st-key-risk_filters,.st-key-churn_detail,.st-key-forecast_controls,.st-key-forecast_chart,
+    .st-key-insight_controls,.st-key-insight_filters,.st-key-stock_comparison,
+    .st-key-export_filters,.st-key-report_preview,.st-key-account_access) {
+    border:1px solid var(--riq-line); border-radius:15px; background:var(--riq-panel);
+}
+[data-testid="stMain"] :is([data-testid="stWidgetLabel"],[data-testid="stMetricLabel"]) p {
+    font-size:.9rem; font-weight:500; color:var(--riq-text);
+}
+[data-testid="stMain"] [data-testid="stMetricLabel"] [data-testid="stIconMaterial"] {
+    color:var(--riq-accent); font-size:18px;
+}
+[data-testid="stMain"] :is(.st-key-inventory_summary,.st-key-receipt_totals,.st-key-ledger_totals,.st-key-bill_totals,
+    .st-key-churn_overview) [data-testid="stMetric"] {
+    background:var(--riq-panel); border-color:var(--riq-line); border-radius:14px; height:100%;
+}
+:is(.st-key-risk_result,.st-key-forecast_result) {
+    background:var(--riq-active); padding:10px 14px; border-radius:10px; gap:6px;
+}
+:is(.st-key-risk_result,.st-key-forecast_result) p {color:var(--riq-text); font-size:.9rem}
+.st-key-risk_result strong {color:var(--riq-accent); font-variant-numeric:tabular-nums}
+/* Native radios retain arrow-key navigation and visible selection dots. */
+:is(.st-key-sale_modes,.st-key-sale_customer,.st-key-ledger_filters,.st-key-stock_comparison,
+    .st-key-forecast_chart) [role="radiogroup"] {gap:6px; flex-wrap:wrap}
+:is(.st-key-sale_modes,.st-key-sale_customer,.st-key-ledger_filters,.st-key-stock_comparison,
+    .st-key-forecast_chart) [role="radiogroup"] label {
+    margin:0; min-height:40px; padding:6px 11px; border:1px solid var(--riq-line);
+    border-radius:10px; cursor:pointer;
+}
+[data-testid="stMain"] [role="radiogroup"] label:hover {background:var(--riq-hover)}
+[data-testid="stMain"] [role="radiogroup"] label:has(input:focus-visible) {
+    outline:3px solid #458CF5; outline-offset:2px;
+}
+:is(.st-key-sale_modes,.st-key-sale_customer,.st-key-ledger_filters,.st-key-stock_comparison,
+    .st-key-forecast_chart) [role="radiogroup"] label:has(input:checked) {
+    background:var(--riq-active); border-color:var(--riq-accent); color:var(--riq-accent);
+}
+[data-testid="stMain"] [role="tablist"] {
+    background:var(--riq-panel); border:1px solid var(--riq-line); border-radius:13px;
+    gap:5px; padding:5px; flex-wrap:wrap; height:auto;
+}
+[data-testid="stMain"] [role="tab"] {
+    flex:1 0 auto; justify-content:center; border-radius:9px; padding:8px 12px;
+    min-height:40px; color:var(--riq-muted); border-bottom:0;
+}
+[data-testid="stMain"] [role="tab"][aria-selected="true"] {
+    color:var(--riq-accent); background:var(--riq-active); font-weight:600;
+}
+[data-testid="stMain"] [role="tab"]::after {display:none}
+.st-key-help_tasks button:hover {background:var(--riq-active); border-color:var(--riq-accent)}
+.st-key-bill_pages [data-testid="stColumn"]:last-child button {margin-left:auto}
+@media(max-width:760px) {
+    .st-key-page_heading {gap:10px}
+    .st-key-page_heading [data-testid="stMarkdownContainer"] p:has(> span) {
+        width:40px; height:40px; font-size:22px; border-radius:12px;
+    }
+    [data-testid="stMain"] .st-key-page_intro h1 {font-size:1.45rem}
+    .st-key-page_intro [data-testid="stCaptionContainer"] p {font-size:.84rem}
+    [data-testid="stMain"] :is(.st-key-ledger_totals,.st-key-bill_totals,.st-key-receipt_totals)
+        [data-testid="stHorizontalBlock"] {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+    :is(.st-key-ledger_totals,.st-key-bill_totals,.st-key-receipt_totals) [data-testid="stColumn"]:first-child {grid-column:1/-1}
+    [data-testid="stMain"] .st-key-bill_pages [data-testid="stHorizontalBlock"] {
+        display:grid; grid-template-columns:1fr auto 1fr; gap:5px;
+    }
+    [data-testid="stMain"] :is(.st-key-ledger_totals,.st-key-bill_totals,.st-key-receipt_totals,.st-key-bill_pages)
+        [data-testid="stColumn"] {width:100% !important; min-width:0 !important}
+    [data-testid="stMain"] [role="tab"] {padding:7px 9px; min-height:44px}
+    [data-testid="stMain"] [role="tablist"]:has([role="tab"]:nth-child(5)) [role="tab"] {
+        flex-basis:29%;
+    }
+    .st-key-ledger_filters [role="radiogroup"] {display:grid; width:100%; grid-template-columns:1fr 1fr}
+    .st-key-ledger_filters [role="radiogroup"] label {width:100%; padding:6px; min-height:44px}
+    .st-key-ledger_filters [role="radiogroup"] label p {font-size:.83rem}
+}
+
 .riq-rings, .riq-bars, .riq-radial {
     display:grid; gap:16px; color:var(--riq-text); font-size:.92rem;
     grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));

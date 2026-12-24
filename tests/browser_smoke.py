@@ -35,6 +35,12 @@ def check(page, secret):
 
     page.get_by_label("Username", exact=True).wait_for()
     page.locator(".riq-mark").wait_for()
+    for width in (390, 1366):
+        page.set_viewport_size(dict(width=width, height=768))
+        page.wait_for_timeout(350)
+        form = page.locator(".st-key-access_panel").bounding_box()
+        assert form and form["width"] <= min(465, width), (width, form)
+        assert abs(form["x"] + form["width"]/2 - width/2) < 15, (width, form)
     theme("White", "rgb(255, 255, 255)")
     theme("Black", "rgb(0, 0, 0)")
     page.reload()
@@ -134,6 +140,16 @@ def check(page, secret):
             page.set_viewport_size(dict(width=width, height=800))
             page.wait_for_timeout(350)
             assert not page.locator('[data-testid="stException"]').count(), name
+            heading = page.locator(".st-key-page_heading")
+            assert heading.evaluate("""el => {
+                const title = el.querySelector("h1").getBoundingClientRect();
+                const caption = el.querySelector('[data-testid="stCaptionContainer"] p').getBoundingClientRect();
+                const icon = el.querySelector('[data-testid="stMarkdownContainer"] p').getBoundingClientRect();
+                return caption.top >= title.bottom && icon.width >= 40 && icon.right <= title.left;
+            }"""), (name, width, "page heading")
+            if name in ("Users and settings", "Help Center"):
+                assert page.get_by_role("tablist").first.evaluate(
+                    "el => el.scrollWidth <= el.clientWidth + 2"), (name, width, "tabs")
             if name == "Dashboard":
                 cards = page.locator(".st-key-sales_summary [data-testid='stMetric']")
                 assert cards.count() == 5

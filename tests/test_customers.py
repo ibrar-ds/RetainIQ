@@ -43,6 +43,7 @@ render(st.session_state.db, st.session_state.token)
     app.button(key="open_ledger_live_2").click().run()
     assert not app.exception and app.radio[0].value == "Customer ledger"
     assert app.selectbox[1].value == "A10"
+    assert app.metric[0].label == "Net purchases" and app.metric[3].label == "Bill total"
     assert app.metric[-1].value == "£0.00"
     assert not any(b.label == "Record payment" for b in app.button)
     app.radio[0].set_value("Top customers").run()

@@ -27,6 +27,16 @@ def select_page(name: str) -> None:
     st.session_state.page = name
 
 
+def page_header(page: str) -> None:
+    """Reuse the navigation icon and keep the keyboard skip target on the title."""
+    icon, _, purpose = PAGES[page]
+    with st.container(key="page_heading", horizontal=True, vertical_alignment="center"):
+        st.markdown(f":material/{icon}:", width="content")
+        with st.container(gap="small", key="page_intro"):
+            st.title(page, anchor="main-content")
+            st.caption(purpose)
+
+
 def appearance() -> None:
     """Keep native theme handling for charts, dialogs, controls and grids."""
     st.html(Path(__file__).with_name("theme.html"), unsafe_allow_javascript=True)

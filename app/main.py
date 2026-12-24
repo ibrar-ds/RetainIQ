@@ -7,7 +7,7 @@ from sqlalchemy.engine import Engine
 
 from app.components import administration, analytics, churn, customers, forecast, insights, inventory, reports, sales
 from app.components import toolbar
-from app.components.shell import PAGES, appearance, brand, navigation, preview
+from app.components.shell import appearance, brand, navigation, page_header, preview
 from app.config import workbook_path
 from app.db import database
 from app.services import auth
@@ -27,15 +27,15 @@ def account_form(engine: Engine, *, staff: bool = False) -> None:
     setup = not staff and auth.needs_setup(engine)
     creating = setup or staff
     title = "Create Staff account" if staff else "Create first Admin" if setup else "Sign in"
-    with st.container(border=True):
+    with st.container(border=True, key="staff_panel" if staff else "access_panel"):
         st.subheader(title)
         if creating:
             st.caption("Choose a unique username and a password of at least 12 characters.")
-        with st.form("staff" if staff else "access", clear_on_submit=True):
-            name = st.text_input("Username", max_chars=40)
-            password = st.text_input("Password", type="password")
+        with st.form("staff" if staff else "access", clear_on_submit=True, border=False):
+            name = st.text_input("Username", max_chars=40, icon=":material/person:")
+            password = st.text_input("Password", type="password", icon=":material/lock:")
             if creating:
-                confirm = st.text_input("Confirm password", type="password")
+                confirm = st.text_input("Confirm password", type="password", icon=":material/lock:")
             if not st.form_submit_button(title, type="primary", width="stretch"):
                 return
         try:
@@ -80,7 +80,7 @@ def main() -> None:
     engine = connect(database.DATABASE, len(database.MIGRATIONS))
     token = st.session_state.get("token")
     if not token:
-        with st.columns([1, 2, 1])[1]:
+        with st.container(key="sign_in"):
             brand()
             st.caption("Retention and revenue intelligence")
             if st.session_state.pop("created", False):
@@ -101,9 +101,7 @@ def main() -> None:
     navigation(user, status)
     if st.session_state.get("logout"):
         confirm_sign_out(engine, token)
-    st.title(page, anchor="main-content")
-    if page not in ("Dashboard", "Revenue"):
-        st.caption(PAGES[page][2])
+    page_header(page)
     if page != "Sales entry":
         st.session_state.pop("receipt", None)
         st.session_state.pop("sale_request", None)
@@ -125,7 +123,8 @@ def main() -> None:
         customers.render(engine, token)
     elif page == "Users and settings":
         administration.render(engine, token, account_form)
-        st.button("Back to dashboard", on_click=st.session_state.update, args=({"page": "Dashboard"},))
+        st.button("Back to dashboard", icon=":material/dashboard:", on_click=st.session_state.update,
+                  args=({"page": "Dashboard"},))
     elif page == "Help Center":
         administration.help_center(engine, token)
     else:

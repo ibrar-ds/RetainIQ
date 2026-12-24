@@ -26,7 +26,7 @@ def _overview(rows: list[dict]) -> None:
     counts = Counter(row["band"] for row in rows)
     with st.container(key="churn_overview"):
         total, bands = st.columns([1, 4], vertical_alignment="center")
-        total.metric("Customers", f"{len(rows):,}", border=True)
+        total.metric("Customers", f"{len(rows):,}", border=True, icon=":material/groups:")
         with bands:
             visuals.rings([
                 (f"{level} risk", counts[level], len(rows), f"{counts[level]:,} · {interval}")
@@ -80,7 +80,8 @@ def _detail(row):
 
 
 def render(engine, token):
-    left, right = st.columns([3, 1], vertical_alignment="bottom")
+    left, right = st.container(border=True, key="risk_controls").columns(
+        [3, 1.3], vertical_alignment="bottom")
     source = left.selectbox("Source", list(churn.SOURCES), format_func=churn.SOURCES.get,
                             key="churn_source")
     if right.button("Refresh scores", icon=":material/refresh:", type="primary", width="stretch"):
@@ -114,16 +115,18 @@ def render(engine, token):
         st.caption("Largest average effects by magnitude, before search and risk filters.")
         _drivers(data["importance"], False)
     st.subheader("Customer review", anchor=False)
-    a, b = st.columns([2, 1])
-    query = a.text_input("Search by name, code or phone", max_chars=120, key=f"find_{source}")
+    a, b = st.container(border=True, key="risk_filters").columns([2, 1])
+    query = a.text_input("Search by name, code or phone", max_chars=120, key=f"find_{source}",
+                         icon=":material/search:", placeholder="Find a customer")
     level = b.selectbox("Risk band", ["All", "High", "Medium", "Low"])
     found = churn.matches(rows, query, level)
     if not found:
         st.info("No matching customers. Check the source or change the filters.")
         return
     exposure = sum(r["exposure"] for r in found)
-    st.caption(f"Showing {len(found):,} of {len(rows):,} customers · "
-               f"Estimated exposure for these customers · {_money(exposure)}")
+    with st.container(key="risk_result", horizontal=True, vertical_alignment="center"):
+        st.caption(f"Showing {len(found):,} of {len(rows):,} customers")
+        st.markdown(f"Estimated exposure **{_money(exposure)}**", width="content")
     st.dataframe([{"Code": r["code"], "Customer": r["name"], "Band": r["band"],
                    "Risk": f"{r['probability']:.2%}", "Exposure": _money(r["exposure"])}
                   for r in found], hide_index=True, width="stretch", height=245)

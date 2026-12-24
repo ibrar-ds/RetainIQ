@@ -267,7 +267,7 @@ def _jump_to_activity(widget, latest):
 def render(engine, token, page, defaults=None):
     defaults = defaults or toolbar.DEFAULTS
     revenue = page == "Revenue"
-    filters = st.container(key="report_filters", gap="small", border=not revenue)
+    filters = st.container(key="report_filters", gap="small", border=True)
     a, b, c = filters.columns([1, 1, 1], vertical_alignment="bottom")
     source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get,
                          help="Workbook covers 1 Dec 2009 to 9 Dec 2011. CSV history stores daily dates only.")
@@ -318,8 +318,9 @@ def render(engine, token, page, defaults=None):
                         ("Change", value(now-prior, "revenue")),
                         ("Change (%)", delta(now, prior) or "—")]
         with st.container(key="sales_summary"):
-            for col, (label, amount) in zip(st.columns(len(figures)), figures):
-                col.metric(label, amount, border=True, height="stretch")
+            icons = ("payments", "history", "swap_vert", "percent")
+            for col, (label, amount), icon in zip(st.columns(len(figures)), figures, icons):
+                col.metric(label, amount, border=True, height="stretch", icon=f":material/{icon}:")
     else:
         keys = list(LABELS) if data["admin"] else ["units"]
         with st.container(key="sales_summary"):
@@ -331,7 +332,8 @@ def render(engine, token, page, defaults=None):
                            icon=f":material/{ICONS[key]}:", border=True, height="stretch", help=prior,
                            delta_color="off" if flat else "normal", delta_arrow="off" if flat else "auto")
     if revenue and compare:
-        _comparison(current, previous)
+        with st.container(border=True, key="revenue_comparison"):
+            _comparison(current, previous)
     if revenue and not current["has_data"]:
         st.info("No matching sales in this period. Try another app date, source or category.")
     show_activity = not revenue and data["admin"] and current["has_data"]

@@ -78,12 +78,13 @@ def _comparison(rows: list[dict], simulated: bool) -> None:
 
 
 def render(engine, token):
-    a, b = st.columns(2)
+    controls = st.container(border=True, key="insight_controls")
+    a, b = controls.columns(2)
     source = a.selectbox("Source", ["live", "retail_ii"], key="insight_source",
                          format_func={"live": "Live shop", "retail_ii": "Workbook"}.get)
     demo = source == "retail_ii"
     threshold = b.number_input("Dead stock after days", 1, 3650, 90, disabled=demo)
-    simulate = demo and st.toggle("Simulate stock and 7-day lead time")
+    simulate = demo and controls.toggle("Simulate stock and 7-day lead time")
     data = insights.report(engine, token, source, threshold, simulate)
     rows = data["rows"]
     st.caption(f"As of {data['day']} · Active products · Estimates only. No orders are placed.")
@@ -104,15 +105,17 @@ def render(engine, token):
         "Out of stock": [r for r in rows if r["stock"] == 0],
     }
     with st.container(key="inventory_summary"):
-        for col, (key, items) in zip(st.columns(len(filters)), filters.items()):
+        icons = ("inventory_2", "add_shopping_cart", "trending_up", "schedule", "remove_shopping_cart")
+        for col, (key, items), icon in zip(st.columns(len(filters)), filters.items(), icons):
             field = {"Reorder": "suggested", "Dead stock": "dead", "Out of stock": "stock"}.get(key)
             known = field is None or any(r[field] is not None for r in rows)
-            col.metric(key, f"{len(items):,}" if known else "Unknown", border=True)
+            col.metric(key, f"{len(items):,}" if known else "Unknown", border=True,
+                       icon=f":material/{icon}:", height="stretch")
     st.caption("Counts cover all active products before filters. Unknown means no data to assess this group.")
     if data["admin"]:
         for level in "ABC":
             filters["Class " + level] = [r for r in rows if r["abc"] == level]
-    a, b = st.columns([1, 2])
+    a, b = st.container(border=True, key="insight_filters").columns([1, 2])
     view = a.selectbox("View", list(filters), key=f"stock_view_{source}")
     query = editable(b, "Find product by name or code", "search",
                      saved=(r["name"] for r in filters[view]),

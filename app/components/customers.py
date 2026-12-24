@@ -22,10 +22,13 @@ def _label(row):
     return (row["name"] or f"Customer-{code}") if code else "Anonymous"
 
 
-def _metrics(row, source):
-    labels = ["Net purchases", "Paid", "Balance due" if source == "live" else "Historical balance"]
-    for column, label, key in zip(st.columns(3), labels, ("total", "paid", "due")):
-        column.metric(label, _amount(row[key]), border=True)
+def _metrics(row, source, *, bill=False):
+    labels = ["Bill total" if bill else "Net purchases", "Paid",
+              "Balance due" if source == "live" else "Historical balance"]
+    with st.container(key="bill_totals" if bill else "ledger_totals"):
+        for column, label, key, icon in zip(st.columns(3), labels, ("total", "paid", "due"),
+                                            ("shopping_bag", "payments", "account_balance_wallet")):
+            column.metric(label, _amount(row[key]), border=True, icon=f":material/{icon}:")
 
 
 def _open_account(source: str, code: str) -> None:
@@ -111,7 +114,7 @@ def _receipt(engine, token, source: str, number: str) -> None:
     st.html(f"""<div class="riq-bill-heading">
         <b>{escape(_label(bill))}</b><span>{escape(bill["issued_at"])}</span>
         <strong>{status}</strong></div>""")
-    _metrics(bill, source)
+    _metrics(bill, source, bill=True)
     st.dataframe([{"Code": r["code"], "Item": r.get("description") or r["code"],
                    "Units": r["quantity"], "Unit price": f"£{r['mills']/1000:,.3f}",
                    "Line total": money(r["amount"])} for r in bill["items"]],
@@ -130,7 +133,7 @@ def _receipt(engine, token, source: str, number: str) -> None:
 
 def _directory(engine, token, source, blocked):
     left, right = st.columns(2)
-    query = left.text_input("Search by name, code or phone", max_chars=120,
+    query = left.text_input("Search by name, code or phone", max_chars=120, icon=":material/search:",
                             key=f"ledger_search_{source}_{blocked}")
     matches = ledger.search(engine, token, source, query, blocked=blocked)
     if not matches:
@@ -173,7 +176,7 @@ def _directory(engine, token, source, blocked):
 def render(engine, token):
     if notice := st.session_state.pop("ledger_notice", None):
         st.success(notice)
-    a, b = st.columns([1, 2])
+    a, b = st.container(key="ledger_filters", border=True).columns([1, 2.35])
     source = a.selectbox("Source", list(ledger.SOURCES), format_func=ledger.SOURCES.get)
     view = b.radio("View", ["Top customers", "Customer ledger", "All bills", "Blocked"],
                    horizontal=True, key="ledger_view")
@@ -186,7 +189,7 @@ def render(engine, token):
             _ranking(engine, token, source)
         elif view == "All bills":
             a, b = st.columns([2, 1])
-            query = a.text_input("Search bill number", max_chars=100)
+            query = a.text_input("Search bill number", max_chars=100, icon=":material/search:")
             status = b.selectbox("Status", ["All", "Unpaid", "Partial", "Paid", "Unknown"])
             selection = (source, query, status)
             if st.session_state.get("bill_filter") != selection:
@@ -194,12 +197,12 @@ def render(engine, token):
                 st.session_state.bill_offset = 0
             offset = st.session_state.bill_offset
             rows = ledger.bills(engine, token, source, query, status, offset)
-            a, b, c = st.columns(3)
-            if a.button("Previous", disabled=offset == 0):
+            a, b, c = st.container(key="bill_pages").columns([2, 1, 2], vertical_alignment="center")
+            if a.button("Previous", icon=":material/chevron_left:", disabled=offset == 0):
                 st.session_state.bill_offset -= 50
                 st.rerun()
             b.caption(f"Page {offset // 50 + 1}")
-            if c.button("Next page", disabled=len(rows) <= 50):
+            if c.button("Next page", icon=":material/chevron_right:", disabled=len(rows) <= 50):
                 st.session_state.bill_offset += 50
                 st.rerun()
             _show_bills(engine, token, source, rows[:50])
