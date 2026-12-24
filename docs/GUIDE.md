@@ -33,7 +33,7 @@ The local map uses Natural Earth data from [world-atlas 2.0.2](https://github.co
 | Page | What to check |
 | --- | --- |
 | Dashboard | Choose the source, app date and period first. Inspect matching categories and the prior period. |
-| Inventory | Search by code before adding an item. Record stock changes with reasons. Verify the movement and count. |
+| Inventory | Search by code before adding an item. For adjustments, enter a signed quantity and a reason. Check the proposed balance before saving and verify the movement afterwards. |
 | Sales entry | Check product quantities and tender before saving. Use Historical CSV for prior invoices. |
 | Revenue | Compare net sales to receipts. An invoice and its later payment can belong to different periods. |
 | Customers and bills | Choose the source before searching by code. Inspect bill lines before collecting a live balance. Review Blocked separately. |
@@ -43,6 +43,8 @@ The local map uses Natural Earth data from [world-atlas 2.0.2](https://github.co
 | Reports | Preview filters before exporting. Keep downloads private. |
 | Users and settings | Review account access, audit events and the inbox. Keep an active Admin and a private [backup](RESTORE.md). |
 | Help Center | Open a page from Quick guide, search FAQ questions and answers, or send a message through Contact. Admins can read saved messages under Users and settings → Local inbox. |
+
+In Inventory, select a stock summary card to replace the current filters. Expiry alerts show expired items and those due within 30 days, earliest first. Clear filters restores the full catalogue.
 
 Staff can access Dashboard, Inventory, Sales entry, Forecast, Inventory insights and Help Center. Admin has all eleven pages. Use Tab and Enter for the navigation buttons. On compact screens expand the sidebar to change pages. Press Tab to reveal the skip link for direct access to page content. Default uses navy surfaces. White and Black offer brighter and darker backgrounds.
 

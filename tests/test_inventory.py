@@ -103,6 +103,42 @@ render(st.session_state.db, st.session_state.token, False)
     assert len(inv.ledger(db, admin, pid)) == 2
 
 
+def test_shortcuts_filters_and_adjustment_preview(shop):
+    from streamlit.testing.v1 import AppTest
+
+    db, admin, staff = shop
+    today = date.today()
+    for code, stock, days in [("A", 1, 3), ("B", 8, -1), ("C", 0, -1), ("D", 6, 2)]:
+        pid = inv.save(db, admin, dict(NEW, name=code, code=code, opening=stock,
+                                       barcode="", expiry=str(today + timedelta(days=days))))
+    inv.deactivate(db, admin, pid)
+    app = AppTest.from_string("""
+import streamlit as st
+from app.components.inventory import render
+render(st.session_state.db, st.session_state.token, False)
+""", default_timeout=30)
+    app.session_state["db"] = db
+    app.session_state["token"] = staff
+    app.run()
+    app.selectbox(key="stock_query").select("C").run()
+    for key, codes in [("Low", ["A"]), ("Critical", ["C"]), ("expiry", ["B", "A"]),
+                       ("Active", ["A", "B", "C"])]:
+        app.button(key="stock_show_" + key).click().run()
+        assert not app.exception and app.dataframe[0].value["Code"].tolist() == codes
+        assert "Cost (£)" not in app.dataframe[0].value.columns
+    app.selectbox(key="stock_query").select("D").run()
+    assert not app.dataframe
+    app.button(key="stock_clear").click().run()
+    assert len(app.dataframe[0].value) == 4
+    next(b for b in app.button if b.label == "Adjust stock").click().run()
+    assert next(b for b in app.button if b.label == "Apply adjustment").disabled
+    next(w for w in app.number_input if w.label == "Quantity change").set_value(-2)
+    next(w for w in app.selectbox if w.label == "Reason").select("Damaged goods")
+    next(b for b in app.button if b.label == "Adjust stock").click().run()
+    assert app.error and next(b for b in app.button if b.label == "Apply adjustment").disabled
+    assert inv.catalogue(db, admin)[0]["stock"] == 1
+
+
 def test_optional_notes(shop):
     db, admin, _ = shop
     pid = inv.save(db, admin, dict(NEW, notes=""))

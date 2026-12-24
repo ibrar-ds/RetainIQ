@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 from app.components.shell import PAGES
 from app.db import database
 from app.demo import SAMPLE
-from app.services import auth, history_csv
+from app.services import auth, history_csv, inventory
 
 
 def check(page, secret):
@@ -116,6 +116,20 @@ def check(page, secret):
             peak = page.locator(".riq-peak")
             peak.wait_for()
             assert "£23.00" in peak.inner_text() and "10 May" in peak.inner_text()
+        if name == "Inventory":
+            page.locator(".st-key-stock_show_Low button").click()
+            page.locator(".st-key-stock_clear button").wait_for()
+            page.get_by_role("button", name="Adjust stock").click()
+            dialog = page.get_by_role("dialog")
+            apply = dialog.get_by_role("button", name="Apply adjustment")
+            assert apply.is_disabled()
+            field = dialog.get_by_label("Quantity change", exact=True)
+            field.fill("2")
+            field.press("Enter")
+            dialog.locator("[data-testid='stSelectbox']").click()
+            page.get_by_role("option", name="Stock received").click()
+            apply.click()
+            page.get_by_text("Stock updated. New balance · 3", exact=True).wait_for()
         for width in (1366, 390):
             page.set_viewport_size(dict(width=width, height=800))
             page.wait_for_timeout(350)
@@ -126,6 +140,11 @@ def check(page, secret):
                 boxes = cards.evaluate_all("els => els.map(e => e.getBoundingClientRect().toJSON())")
                 assert len({round(box["top"]) for box in boxes}) == (1 if width == 1366 else 3)
                 assert all(0 <= box["left"] < box["right"] <= width + 1 for box in boxes)
+            if name == "Inventory":
+                tiles = page.locator(".st-key-stock_shortcuts button")
+                assert tiles.count() == 4
+                tops = tiles.evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().top))")
+                assert len(set(tops)) == (1 if width == 1366 else 2)
             assert page.evaluate("""() => {
                 const main = document.querySelector('[data-testid="stMain"]');
                 return main.scrollWidth <= main.clientWidth + 2;
@@ -170,6 +189,8 @@ def run():
         auth.create_admin(engine, "Owner", secret)
         token = auth.login(engine, "Owner", secret)
         history_csv.process(engine, token, SAMPLE, commit=True)
+        inventory.save(engine, token, dict(code="A01", name="Milk", category="Dairy",
+                       selling="2.20", unit="pack", opening=1, reorder_level=5, lead_days=2))
         auth.logout(engine, token)
         engine.dispose()
         script = folder / "demo.py"

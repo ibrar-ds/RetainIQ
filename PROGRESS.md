@@ -575,3 +575,11 @@ Forecast commit 71ea585 was pushed and verified on main. GitHub Actions run 5165
 Updated app/components/analytics.py, app/components/visuals.css and app/services/analytics.py. The Dashboard can jump from an empty period to the latest matching activity. Comparison help shows previous values. The chart highlights the highest positive time slot before grouping, except for cumulative views and single-slot data. Historical views omit live-only panels.
 
 Updated tests/test_analytics_dashboard.py and tests/browser_smoke.py. With TEMP and TMP inside .venv, ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short` (97 passed, 12 Prophet warnings). With `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, ran `.\.venv\Scripts\python.exe tests/browser_smoke.py` (Chrome 159 passed, including the demo CSV date shortcut, peak and 11 page layouts at 1366 and 390 pixels). No numbered prompt remains. Dashboard review and publication approval are pending before moving to Inventory.
+
+## Inventory review
+
+Dashboard commit 8d5af41 was pushed and verified on main. Updated app/components/inventory.py, app/components/suggestions.py, app/components/visuals.css and app/services/inventory.py. Stock shortcuts replace current filters, expiry alerts sort by date, and the adjustment dialog checks the proposed balance and reason. Catalogue filters reuse authorized rows. Updated docs/GUIDE.md, tests/test_inventory.py, tests/test_foundation.py and tests/browser_smoke.py.
+
+With TEMP and TMP under .venv, ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short tests/test_inventory.py tests/test_foundation.py`. One test tried to submit a disabled button before rerendering the dialog. Updated the test to verify the enabled state after preview. Then `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed all 98 tests with 12 upstream Prophet warnings. With `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, `.\.venv\Scripts\python.exe tests/browser_smoke.py` passed in Chrome 159, including a synthetic delivery and all 11 layouts at widths 1366 and 390.
+
+No numbered prompt remains. Inventory publication and moving to Sales entry await approval.

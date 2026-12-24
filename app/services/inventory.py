@@ -249,13 +249,24 @@ def ledger(engine: Engine, token: str, product_id: int) -> list[dict]:
         return [dict(row) for row in rows.mappings()]
 
 
+def filter_catalogue(rows: list[dict], query="", category="", status="") -> list[dict]:
+    """Filter the already authorized live rows without a second catalogue read."""
+    query = _text(query, "search", limit=120).casefold()
+    category = _text(category, "category")
+    if status and status not in (*STATUSES, "Active"):
+        raise ValueError("Unknown stock status.")
+    if not (query or category or status):
+        return rows
+    return [r for r in rows
+            if (not category or r["category"] == category)
+            and (not status or r["status"] == status or (status == "Active" and r["active"]))
+            and (not query or any(query in (r[k] or "").casefold()
+                                  for k in ("code", "name", "barcode", "brand")))]
+
+
 def catalogue(engine: Engine, token: str, query="", category="", status="") -> list[dict]:
     """Search live items with literal substrings and role-specific SQL projections."""
     with _access(engine, token) as (conn, actor):
-        query = _text(query, "search", limit=120).casefold()
-        category = _text(category, "category")
-        if status and status not in STATUSES:
-            raise ValueError("Unknown stock status.")
         cost = ",p.cost_pence" if actor.role == "Admin" else ""
         rows = conn.exec_driver_sql(f"""
             SELECT p.id,p.code,p.name,c.name AS category,p.brand,p.barcode,p.unit,
@@ -267,7 +278,4 @@ def catalogue(engine: Engine, token: str, query="", category="", status="") -> l
             FROM products p LEFT JOIN categories c ON c.id=p.category_id
             WHERE p.source='live' ORDER BY p.code
         """)
-        return [dict(r) for r in rows.mappings()
-                if (not category or r.category == category)
-                and (not status or r.status == status)
-                and any(query in (v or "").casefold() for v in (r.code, r.name, r.barcode, r.brand))]
+        return filter_catalogue([dict(r) for r in rows.mappings()], query, category, status)

@@ -34,8 +34,8 @@ def choices(field, saved=(), current=""):
 
 
 def editable(container, label, field, *, saved=(), current="", placeholder="Select or type a new value",
-             key=None, on_change=None):
+             key=None, on_change=None, help=None):
     options = choices(field, saved, current)
     return container.selectbox(label, options, index=0 if current else None,
                                accept_new_options=True, placeholder=placeholder,
-                               key=key, on_change=on_change) or ""
+                               key=key, on_change=on_change, help=help) or ""

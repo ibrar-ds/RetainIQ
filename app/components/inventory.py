@@ -148,14 +148,24 @@ def _adjust(engine, token, row):
     st.text(f"{row['code']} · {row['name']}")
     st.caption("Enter a positive quantity for deliveries or a negative quantity for removals.")
     delta = st.number_input("Quantity change", -inv.MAX_UNITS, inv.MAX_UNITS, 0)
-    reason = editable(st, "Reason", "adjust")
+    reason = editable(st, "Reason", "adjust", placeholder="Choose or enter a reason")
+    proposed = row["stock"] + delta
     before, after = st.columns(2)
-    before.metric("Current stock", f"{row['stock']:,} {row['unit']}")
-    after.metric("After adjustment", f"{row['stock'] + delta:,} {row['unit']}")
+    before.metric("Current stock", f"{row['stock']:,} {row['unit']}", border=True)
+    after.metric("After adjustment", f"{proposed:,} {row['unit']}", border=True)
+    if proposed < 0:
+        st.error(f"Only {row['stock']:,} available. Reduce the quantity to remove.")
+    elif proposed > inv.MAX_UNITS:
+        st.error(f"Stock cannot exceed {inv.MAX_UNITS:,}.")
+    elif not delta:
+        st.caption("Enter a non-zero quantity and a reason to apply the adjustment.")
+    elif not reason.strip():
+        st.caption("Choose or enter a reason to continue.")
     cancel, apply = st.columns(2)
     if cancel.button("Cancel", width="stretch"):
         st.rerun()
-    if apply.button("Apply adjustment", type="primary", width="stretch"):
+    ready = 0 <= proposed <= inv.MAX_UNITS and delta != 0 and bool(reason.strip())
+    if apply.button("Apply adjustment", type="primary", width="stretch", disabled=not ready):
         try:
             balance = inv.adjust(engine, token, row["id"], delta, reason, expected_stock=row["stock"])
         except (ValueError, PermissionError) as exc:
@@ -197,6 +207,7 @@ def _card(row, photo, today):
                     "Critical": ("Out of stock", "warn"), "Inactive": ("Inactive", "off")}[row["status"]]
     expiry = inv.expiry_status(row, today)
     extra = f'<span class="warn">{expiry} · {escape(row["expiry"])}</span>' if expiry else ""
+    shelf = f" · {escape(row['shelf'])}" if row.get("shelf") else ""
     st.html(f"""
         <div class="riq-product">
           <div class="riq-thumb">{image}</div>
@@ -204,6 +215,7 @@ def _card(row, photo, today):
             <small>{escape(row["code"])} · {escape(row["category"] or "Uncategorised")}</small>
             <strong>{name}</strong>
             <div>£{_price(row["selling_pence"])} · {row["stock"]:,} {escape(row["unit"] or "")}</div>
+            <small>Reorder at {row["reorder_level"]:,}{shelf}</small>
             <div class="riq-tags"><span class="{tone}">{status}</span>{extra}</div>
           </div>
         </div>""")
@@ -211,7 +223,9 @@ def _card(row, photo, today):
 
 def _cards(engine, token, rows, today):
     count = (len(rows) + 8) // 9
-    page = st.selectbox("Page", range(1, count+1)) if count > 1 else 1
+    if st.session_state.get("stock_page", 1) > count:
+        st.session_state.stock_page = 1
+    page = st.selectbox("Page", range(1, count+1), key="stock_page") if count > 1 else 1
     visible = rows[(page-1)*9:page*9]
     images = inv.photos(engine, token, [r["id"] for r in visible if r["has_photo"]])
     for i, row in enumerate(visible):
@@ -236,6 +250,32 @@ def _table(rows, today):
     st.dataframe(table, hide_index=True, width="stretch", height=min(390, 38+35*len(rows)))
 
 
+def _focus_stock(status=None, expiry=None):
+    """A summary shortcut always opens the whole group, regardless of previous filters."""
+    st.session_state.update(stock_query=None, stock_category=None, stock_status=status,
+                            stock_expiry=expiry, stock_page=1)
+
+
+def _summary(rows, today):
+    cards = [
+        ("Active items", "inventory_2", sum(r["active"] for r in rows), "Active", None),
+        ("Low stock", "trending_down", sum(r["status"] == "Low" for r in rows), "Low", None),
+        ("Out of stock", "remove_shopping_cart", sum(r["status"] == "Critical" for r in rows),
+         "Critical", None),
+        ("Expiry alerts", "event_busy", sum(bool(inv.expiry_status(r, today)) for r in rows),
+         None, "All alerts"),
+    ]
+    with st.container(key="stock_shortcuts"):
+        for col, (label, icon, count, status, expiry) in zip(st.columns(4), cards):
+            selected = (not st.session_state.get("stock_query") and not st.session_state.get("stock_category")
+                        and st.session_state.get("stock_status") == status
+                        and st.session_state.get("stock_expiry") == expiry)
+            col.button(f"{label} **{count:,}**", icon=f":material/{icon}:", width="stretch",
+                       key=f"stock_show_{status or 'expiry'}", disabled=not rows,
+                       type="primary" if selected else "secondary",
+                       on_click=_focus_stock, args=(status, expiry))
+
+
 def render(engine: Engine, token: str, admin: bool) -> None:
     """Use only authorized live rows. Never populate stock from demo estimates."""
     message = st.empty()
@@ -245,13 +285,7 @@ def render(engine: Engine, token: str, admin: bool) -> None:
     try:
         catalogue = rows = inv.catalogue(engine, token)
         today = date.today()
-        expiry_count = sum(bool(inv.expiry_status(r, today)) for r in rows)
-        with st.container(key="inventory_summary"):
-            a, b, c, d = st.columns(4)
-            a.metric("Active items", sum(r["active"] for r in rows), border=True, icon=":material/inventory_2:")
-            b.metric("Low stock", sum(r["status"] == "Low" for r in rows), border=True, icon=":material/trending_down:")
-            c.metric("Out of stock", sum(r["status"] == "Critical" for r in rows), border=True, icon=":material/remove_shopping_cart:")
-            d.metric("Expiry alerts", expiry_count, border=True, icon=":material/event_busy:")
+        _summary(rows, today)
         with st.expander("Add item", icon=":material/add_circle:", expanded=not rows, key="inventory_add_item"):
             _form(engine, token, admin, catalogue)
         if not rows:
@@ -261,27 +295,36 @@ def render(engine: Engine, token: str, admin: bool) -> None:
             st.markdown("**Product catalogue**", width="stretch")
             view = st.segmented_control("View", ["Table", "Cards"], default="Table", required=True,
                                         label_visibility="collapsed")
-        a, b, c, d = st.container(key="inventory_filters").columns([2, 1.25, 1.1, 1.2])
+        filters = st.container(key="inventory_filters", border=True, gap="small")
+        a, b, c, d = filters.columns([2, 1.25, 1.25, 1.2])
         query = editable(a, "Search", "search", saved=(r["name"] for r in catalogue),
-                         placeholder="Code, name, brand or barcode")
+                         placeholder="Find item", key="stock_query",
+                         help="Search by code, name, brand or barcode.")
         category = b.selectbox("Category", sorted({r["category"] for r in rows}),
-                               index=None, placeholder="All categories")
-        status = c.selectbox("Status", inv.STATUSES, index=None, placeholder="All statuses")
-        expiry = d.selectbox("Expiry", ["Expired", "Due soon"], index=None, placeholder="All dates",
+                               index=None, placeholder="All categories", key="stock_category")
+        labels = {"Normal": "In stock", "Critical": "Out of stock", "Low": "Low stock"}
+        status = c.selectbox("Status", ("Active", *inv.STATUSES), index=None, placeholder="All statuses",
+                             key="stock_status", format_func=lambda s: labels.get(s, s))
+        expiry = d.selectbox("Expiry", ["All alerts", "Expired", "Due soon"], index=None,
+                             placeholder="All dates", key="stock_expiry",
                              help="Due soon covers today through the next 30 days for active items in stock.")
-        if query or category or status:
-            rows = inv.catalogue(engine, token, query, category or "", status or "")
+        tools = filters.container(horizontal=True, vertical_alignment="center")
+        if query or category or status or expiry:
+            tools.button("Clear filters", key="stock_clear", icon=":material/filter_alt_off:",
+                         on_click=_focus_stock)
+        rows = inv.filter_catalogue(catalogue, query, category or "", status or "")
         if expiry:
-            rows = [r for r in rows if inv.expiry_status(r, today) == expiry]
+            rows = [r for r in rows if (alert := inv.expiry_status(r, today))
+                    and expiry in ("All alerts", alert)]
+            rows.sort(key=lambda r: r["expiry"])
+        tools.caption(f"Showing {len(rows):,} of {len(catalogue):,} products", width="content")
         if not rows:
-            st.info("No results. Clear the search or filters.")
+            st.info("No products match these filters.")
             return
         if view == "Cards":
             _cards(engine, token, rows, today)
         else:
             _table(rows, today)
-        st.caption(f"Showing {len(rows):,} of {len(catalogue):,} products · Critical means out of stock. "
-                   "Expiry alerts include expired stock and items due within 30 days.")
         options = {r["code"]: r for r in rows}
         if st.session_state.get("inventory_selected") not in options:
             st.session_state.pop("inventory_selected", None)
