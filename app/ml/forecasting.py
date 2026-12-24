@@ -1,6 +1,7 @@
 """Offline daily forecasting. All predictors are reconstructed at each origin."""
 
 from datetime import date, timedelta
+import sqlite3
 import numpy as np
 import pandas as pd
 
@@ -56,6 +57,47 @@ def predict(y, start: date, method: str, demand=True):
     else:
         p = _boost(y, start)
     return np.maximum(0, p) if demand else p
+
+
+def load_daily(db: sqlite3.Connection, source: str, cutoff: date | None = None) -> tuple:
+    """Stream sales into daily totals within the caller's SQLite snapshot."""
+    if source not in ("live", "retail_ii"):
+        raise ValueError("Unknown forecast source.")
+    codes = dict(db.execute("SELECT id,code FROM products WHERE source=?", (source,)))
+    # Keep live queries on the product index even with a large workbook installed.
+    table = ("items t" if source == "retail_ii" else
+             "products p CROSS JOIN items t ON t.product_id=p.id AND p.source='live'")
+    sql = f"SELECT date(t.sold_at),t.product_id,t.amount_pence,t.quantity FROM {table} WHERE t.source=?"
+    params = (source,)
+    if cutoff is not None:
+        sql += " AND date(t.sold_at)<=?"
+        params += (str(cutoff),)
+    net = {}
+    by_product = {}
+    dates = {}
+    for stamp, pid, pence, quantity in db.execute(sql, params):
+        day = dates.setdefault(stamp, stamp)  # Share date strings across products.
+        net[day] = net.get(day, 0) + pence
+        sales = by_product.get(pid)
+        if sales is None:
+            sales = by_product[pid] = {}
+        if quantity > 0:
+            sales[day] = sales.get(day, 0) + quantity
+    if not net:
+        raise ValueError("No sales through cutoff.")
+    start = date.fromisoformat(min(net))
+    end = cutoff or date.fromisoformat(max(net))
+    n = (end-start).days + 1
+    offsets = {d: (date.fromisoformat(d)-start).days for d in net}
+    revenue, units, products = np.zeros(n), np.zeros(n), {}
+    for day, pence in net.items():
+        revenue[offsets[day]] = pence / 100
+    for pid, sales in by_product.items():
+        values = products[codes[pid]] = np.zeros(n)
+        for day, sold in sales.items():
+            values[offsets[day]] = sold
+        units += values
+    return start, revenue, units, products
 
 
 def daily(rows, cutoff):
@@ -119,7 +161,11 @@ def evaluate(data):
 
 
 def build(rows, cutoff):
-    data = daily(rows, cutoff)
+    return build_daily(daily(rows, cutoff), cutoff)
+
+
+def build_daily(data: tuple, cutoff: date) -> dict:
+    """Backtest and fit on daily series ending at cutoff."""
     start, revenue, _, _ = data
     folds, means, winners = evaluate(data)
     outputs = []

@@ -19,6 +19,14 @@ The isolated Streamlit server first answered the health probe after 1.83 s with 
 
 In one offline workbook run, generating churn features for 5,878 customers took 0.635 s. Scoring and explaining them took 0.009 s with a logistic model fitted in memory before timing. Preparing forecast history took 4.923 s. Predicting seven series took 2.116 s using Prophet for products and XGBoost for the other series. These measurements exclude backtesting and publication. Forecast history preparation is a candidate for further profiling.
 
+### Forecast history follow-up
+
+Offline training and model comparisons now use the same SQLite loader. It reads sales in one pass, includes refunds in net revenue, and counts only positive units as demand. Training uses the selected cutoff. Model comparisons use the complete workbook. Forecast page navigation still reads published results.
+
+On the same read-only workbook snapshot, three alternating runs of the previous comparison loader and the new loader took median times of 2.93 s and 2.55 s respectively. The earlier 4.923 s observation was a separate run. In separate fresh Python processes the peak working set decreased from 233.1 to 139.6 MiB. Each process loaded the same libraries. These measurements cover preparing daily data only.
+
+The start date, daily revenue, unit totals and per-product arrays matched by digest across all runs, including a separate check with an explicit 2011-12-09 cutoff. The synthetic regression in tests/test_forecast.py covers out-of-order lines, source isolation, refunds, missing days and sales after the cutoff.
+
 ## What the timings measure
 
 Windows build 26200, Intel Core i7-1355U, Python 3.11.9, Streamlit 1.68.0. Run the integration test with pytest -s to print timings. Each row starts a fresh authenticated AppTest session on that page in the same Python process, then reruns the default view five times. The first column includes session setup within AppTest. It excludes package installation, browser startup and interactive login. Imports and the connection pool can be warm across pages. This is a small synthetic shop with a live sale, a model fixture and a published forecast. Workbook views open without real history. These figures cannot predict full production latency.

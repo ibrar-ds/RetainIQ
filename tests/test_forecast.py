@@ -28,6 +28,41 @@ def test_comparison_uses_complete_periods():
     assert "No 30-day comparison" in _comparison(item)
 
 
+def test_streamed_history_matches_daily_totals(tmp_path):
+    engine = engine_for(tmp_path / "history.sqlite3")
+    migrate(engine)
+    with engine.begin() as conn:
+        db = conn.connection.driver_connection
+        for source in ("live", "retail_ii"):
+            db.execute("INSERT INTO products(source,code) VALUES (?, 'A')", (source,))
+            db.execute("INSERT INTO invoices(source,number,issued_at) VALUES (?, '1', ?)",
+                       (source, str(START)))
+        db.execute("INSERT INTO products(source,code) VALUES ('retail_ii','B')")
+        db.execute("""INSERT INTO items(source,invoice_id,product_id,sold_at,quantity,
+                      unit_millipounds,amount_pence) VALUES ('live',1,1,?,8,1000,800)""",
+                   (str(START),))
+        rows = [(2, 2, 4), (2, 0, 3), (2, 0, -1), (3, 2, -2), (2, 0, 1), (2, 4, 99)]
+        for i, (pid, offset, qty) in enumerate(rows, 2):
+            db.execute("""INSERT INTO items(source,invoice_id,product_id,sold_at,quantity,
+                          unit_millipounds,amount_pence,sheet,source_row)
+                          VALUES ('retail_ii',2,?,?,?,1000,?,1,?)""",
+                       (pid, f"{START+offset*DAY} 23:59:59", qty, qty*100, i))
+        cutoff = START+3*DAY
+        expected = f.daily([(START, "A", 300, 4), (START+2*DAY, "A", 400, 4),
+                            (START+2*DAY, "B", -200, 0)], cutoff)
+        actual = f.load_daily(db, "retail_ii", cutoff)
+        assert actual[0] == START and set(actual[3]) == {"A", "B"}
+        for i in (1, 2):
+            np.testing.assert_array_equal(actual[i], expected[i])
+        for code in expected[3]:
+            np.testing.assert_array_equal(actual[3][code], expected[3][code])
+        assert f.load_daily(db, "live", START)[2].tolist() == [8]
+        assert f.load_daily(db, "retail_ii")[2].tolist() == [4, 0, 4, 0, 99]
+        with pytest.raises(ValueError, match="No sales"):
+            f.load_daily(db, "retail_ii", START-DAY)
+    engine.dispose()
+
+
 def test_calendar_and_zeros():
     report = f.build([(START, "A", 0, 0), (START+2*DAY, "A", 250, 2)], START+2*DAY)
     assert report["outputs"][0]["history"] == [0, 0, 2.5]

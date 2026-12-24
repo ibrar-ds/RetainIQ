@@ -1,6 +1,5 @@
 """Offline experiments on historical data. Never publish or replace model files."""
 
-from datetime import date
 import json
 import sqlite3
 from statistics import fmean
@@ -81,17 +80,10 @@ def _workbook() -> tuple:
     """Read recorded workbook sales without touching live transactions."""
     db = sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)
     try:
-        rows = [(date.fromisoformat(day), code, net, units)
-                for day, code, net, units in db.execute("""
-                    SELECT date(t.sold_at),p.code,sum(t.amount_pence),sum(max(t.quantity,0))
-                    FROM items t JOIN products p ON p.id=t.product_id
-                    WHERE t.source='retail_ii' GROUP BY 1,2 ORDER BY 1,2
-                """)]
+        db.execute("BEGIN")
+        return fc.load_daily(db, "retail_ii")
     finally:
         db.close()
-    if not rows:
-        raise ValueError("Import workbook sales before comparing forecasts.")
-    return fc.daily(rows, rows[-1][0])
 
 
 def averages(rows: list[dict], fields: tuple[str, ...]) -> dict:

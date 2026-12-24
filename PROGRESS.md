@@ -559,3 +559,11 @@ Checks from the project root with temporary files under .venv
 - `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path` followed by `.\.venv\Scripts\python.exe tests/browser_smoke.py` passed in Chrome 159 at widths 1366 and 390.
 
 No numbered prompt remains. Optional follow-up is profiling forecast history loading. No model was published. GitHub publication awaits approval.
+
+## Forecast history performance
+
+Fetched origin and verified that main had five local commits and zero remote-only commits. The approved push from a49219f through 0b5d056 was verified with git ls-remote origin refs/heads/main.
+
+Updated app/ml/forecasting.py, app/ml/train_forecast.py and app/ml/compare_models.py to stream daily sales within one SQLite snapshot. Added a regression in tests/test_forecast.py and recorded the read-only comparison in docs/INTEGRATION.md. Median preparation time decreased from 2.93 to 2.55 seconds. Daily arrays matched for the full workbook and the final cutoff. No shop data or published models were changed.
+
+Ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short` with temporary files under .venv. All 96 tests passed with 12 Prophet warnings. No numbered prompt remains. Separate approval is pending for publishing the forecast changes.

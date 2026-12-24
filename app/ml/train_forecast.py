@@ -7,7 +7,7 @@ import json
 
 from app.config import ROOT
 from app.db.database import DATABASE, engine_for
-from app.ml.forecasting import build
+from app.ml.forecasting import build_daily, load_daily
 from app.services.admin import _read
 
 
@@ -17,15 +17,8 @@ def train(engine, source, destination):
         run("BEGIN")
         cutoff = _read(run)["app_date"] if source == "retail_ii" else date.today()
         latest = run("SELECT max(id) FROM invoices WHERE source=?", (source,)).scalar()
-        result = run("""
-            SELECT date(t.sold_at),p.code,sum(t.amount_pence),
-                   sum(CASE WHEN t.quantity>0 THEN t.quantity ELSE 0 END)
-            FROM items t JOIN products p ON t.product_id=p.id
-            WHERE t.source=? AND date(t.sold_at)<=?
-            GROUP BY date(t.sold_at),p.code ORDER BY 1,2
-        """, (source, str(cutoff)))
-        rows = [(date.fromisoformat(d), code, net, units) for d, code, net, units in result]
-    report = build(rows, cutoff)
+        data = load_daily(conn.connection.driver_connection, source, cutoff)
+    report = build_daily(data, cutoff)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     report.update(source=source, latest=latest, version=run_id, seed=42,
                   packages={k: version(k) for k in ("prophet", "cmdstanpy", "xgboost",
