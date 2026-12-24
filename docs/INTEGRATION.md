@@ -1,5 +1,24 @@
 # Integration and interface review
 
+## Workbook performance
+
+On the local SQLite workbook with 1,038,818 item rows, the following are medians of three calls in one process per revision. The database was opened read-only. Measurements include fetching the rows and exclude browser rendering, login and file generation. The full returned results had matching digests before and after the changes.
+
+| Admin operation | Wall time before | Wall time after | CPU time before | CPU time after |
+| --- | ---: | ---: | ---: | ---: |
+| Sales report, all dates | 0.860 s | 0.340 s | 0.828 s | 0.344 s |
+| Inventory Insights history through 2011-12-09 | 1.314 s | 0.633 s | 1.250 s | 0.609 s |
+
+Sales totals now group lines by invoice before grouping by day. Inventory history uses the product and time index to locate the first and last positive sale through the selected date. Returns still affect net value.
+
+With Compare periods off, Dashboard and Revenue request only the current snapshot. For Year on 2011-12-09, one snapshot took 0.511 s versus 0.801 s for both in the updated version. This comparison excludes other page queries. The benchmark process peaked at about 58 MiB in both runs. This figure excludes the Streamlit server and ML workloads.
+
+### Separate startup and model checks
+
+The isolated Streamlit server first answered the health probe after 1.83 s with 250 ms polling. This measures server readiness before login. Across the eleven synthetic AppTest pages, first renders took 0.142 to 0.535 s and median reruns took 0.016 to 0.046 s. Small-shop reruns varied in both directions.
+
+In one offline workbook run, generating churn features for 5,878 customers took 0.635 s. Scoring and explaining them took 0.009 s with a logistic model fitted in memory before timing. Preparing forecast history took 4.923 s. Predicting seven series took 2.116 s using Prophet for products and XGBoost for the other series. These measurements exclude backtesting and publication. Forecast history preparation is a candidate for further profiling.
+
 ## What the timings measure
 
 Windows build 26200, Intel Core i7-1355U, Python 3.11.9, Streamlit 1.68.0. Run the integration test with pytest -s to print timings. Each row starts a fresh authenticated AppTest session on that page in the same Python process, then reruns the default view five times. The first column includes session setup within AppTest. It excludes package installation, browser startup and interactive login. Imports and the connection pool can be warm across pages. This is a small synthetic shop with a live sale, a model fixture and a published forecast. Workbook views open without real history. These figures cannot predict full production latency.

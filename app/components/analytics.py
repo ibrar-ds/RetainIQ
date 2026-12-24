@@ -261,16 +261,17 @@ def render(engine, token, page, defaults=None):
     if not day:
         st.info("Select an app date.")
         return
-    data = stats.report(engine, token, source, day, period, category, page=page)
+    data = stats.report(engine, token, source, day, period, category, page=page, compare=compare)
     current, previous = data["current"], data["previous"]
     dates = span(current) + (f"  vs  {span(previous)}" if compare else "")
     with st.container(key="period_heading", horizontal=True, vertical_alignment="center"):
         st.markdown("**Net sales**" if revenue else "**Sales activity**", width="content")
         st.caption(dates, width="content")
     if revenue:
-        now, prior = current["revenue"], previous["revenue"]
+        now = current["revenue"]
         figures = [("Net sales", value(now, "revenue"))]
         if compare:
+            prior = previous["revenue"]
             figures += [("Previous sales", value(prior, "revenue")),
                         ("Change", value(now-prior, "revenue")),
                         ("Change (%)", delta(now, prior) or "—")]

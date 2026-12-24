@@ -178,6 +178,7 @@ main()
         port = probe.getsockname()[1]
         probe.close()
         url = f"http://127.0.0.1:{port}"
+        started = time.perf_counter()
         proc = subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(script),
                                  "--server.address=127.0.0.1", f"--server.port={port}",
                                  "--server.headless=true", "--server.fileWatcherType=none"],
@@ -189,6 +190,7 @@ main()
                 try:
                     with urlopen(url+"/_stcore/health", timeout=1) as response:
                         if response.read() == b"ok":
+                            print(f"Streamlit health check passed in {time.perf_counter()-started:.2f}s", flush=True)
                             break
                 except OSError:
                     time.sleep(0.25)

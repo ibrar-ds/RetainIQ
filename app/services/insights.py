@@ -65,27 +65,24 @@ def _history(conn, source, day, admin):
              "products p CROSS JOIN items t ON t.product_id=p.id AND p.source='live'")
     products = {}
     run = conn.exec_driver_sql
-    for pid, code, name, stock, lead, first in run("""
+    # Seek both ends of items_product instead of grouping the entire sales history.
+    for pid, code, name, stock, lead, movement, first, last in run("""
         SELECT p.id,p.code,p.name,p.stock,p.lead_days,
                (SELECT min(m.recorded_at) FROM stock_movements m
-                WHERE m.product_id=p.id AND m.recorded_at<?)
-        FROM products p WHERE p.source=? AND p.active=1 ORDER BY p.code
+                WHERE m.product_id=p.id AND m.recorded_at<?1),
+               (SELECT t.sold_at FROM items t WHERE t.product_id=p.id
+                AND t.quantity>0 AND t.sold_at<?1 ORDER BY t.sold_at LIMIT 1),
+               (SELECT t.sold_at FROM items t WHERE t.product_id=p.id
+                AND t.quantity>0 AND t.sold_at<?1 ORDER BY t.sold_at DESC LIMIT 1)
+        FROM products p WHERE p.source=?2 AND p.active=1 ORDER BY p.code
     """, (end, source)):
+        first = min((d for d in (movement, first) if d), default=None)
         item = dict(code=code, name=name or code, stock=stock, lead=lead,
                     first=date.fromisoformat(first[:10]) if first else None,
-                    last=None, days=[0]*90)
+                    last=date.fromisoformat(last[:10]) if last else None, days=[0]*90)
         if admin:
             item.update(net_pence=0, abc=None)
         products[pid] = item
-    for pid, first, last in run(f"""
-        SELECT t.product_id,min(t.sold_at),max(t.sold_at) FROM {table}
-        WHERE t.source=? AND t.sold_at<? AND t.quantity>0 GROUP BY t.product_id
-    """, (source, end)):
-        if pid in products:
-            r = products[pid]
-            first = date.fromisoformat(first[:10])
-            r["first"] = min(first, r["first"] or first)
-            r["last"] = date.fromisoformat(last[:10])
     for line in run(f"""
         SELECT t.product_id,date(t.sold_at),sum(max(t.quantity,0)){money}
         FROM {table} WHERE t.source=? AND t.sold_at>=? AND t.sold_at<?

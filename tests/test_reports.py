@@ -31,6 +31,17 @@ def test_overview(shop, monkeypatch):
     assert result.count == 30 and result.totals["Net sales"] == 435
 
 
+def test_daily_sales_count_bills_once_even_with_identical_timestamps(shop):
+    db, *_ = shop
+    with db.begin() as conn:
+        run = conn.exec_driver_sql
+        run("UPDATE invoices SET issued_at='2024-02-29 23:59:59' WHERE id=2")
+        run("""INSERT INTO items(source,invoice_id,product_id,sold_at,quantity,
+               unit_millipounds,amount_pence)
+               VALUES ('live',1,1,'2024-02-29 23:59:59',1,1000,100)""")
+        assert list(r._sales(run, "live", (DAY, DAY))) == [("2024-02-29", 2, 5, 5036)]
+
+
 def test_filtered_totals(shop):
     db, token, staff = shop
     def totals(kind, code=""):

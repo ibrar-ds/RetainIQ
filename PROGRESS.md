@@ -547,3 +547,15 @@ Project venv python -m pytest -q --tb=short tests/test_compare_models.py tests/t
 Added app/db/audit.py and updated tests/test_database.py, tests/test_admin.py, docs/RESTORE.md and docs/TRACEABILITY.md. Project venv python -m app.db.audit completed with no reported issues in the initialized shop. Tests used isolated accounts, deliberate ledger discrepancies and a disposable backup. Project venv python -m pytest -q --tb=short passed 92 tests with 12 upstream Prophet warnings.
 
 Rechecked Git exclusions and reviewed Windows file permissions separately. Filesystem access review remains a local deployment action before shared use. No permissions, original database records or external services were changed. Publication awaits approval.
+
+## Workbook performance review
+
+Updated app/components/analytics.py and app/services/analytics.py to skip the prior period when comparison is off. Optimized app/services/insights.py and app/services/reports.py. Added regression coverage in tests/test_analytics_dashboard.py, tests/test_insights.py and tests/test_reports.py and server readiness timing in tests/browser_smoke.py. Recorded read-only SQL, CPU, memory and offline model measurements in docs/INTEGRATION.md. The workbook results matched the baseline.
+
+Checks from the project root with temporary files under .venv
+
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed 95 tests with 12 upstream Prophet warnings.
+- `.\.venv\Scripts\python.exe -m pytest -q -s tests/test_integration.py::test_page_timings` passed all eleven page checks.
+- `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path` followed by `.\.venv\Scripts\python.exe tests/browser_smoke.py` passed in Chrome 159 at widths 1366 and 390.
+
+No numbered prompt remains. Optional follow-up is profiling forecast history loading. No model was published. GitHub publication awaits approval.

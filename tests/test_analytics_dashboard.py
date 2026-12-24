@@ -38,6 +38,27 @@ def _sale(shop):
     return bill["number"]
 
 
+def test_no_previous_query_when_comparison_disabled(shop, monkeypatch):
+    db, admin, staff, *_ = shop
+    _sale(shop)
+    original = stats._snapshot
+    calls = []
+
+    def track(*args):
+        calls.append(args[3])
+        return original(*args)
+
+    monkeypatch.setattr(stats, "_snapshot", track)
+    day = date(2023, 12, 31)
+    for token, page in [(admin, "Revenue"), (admin, "Dashboard"), (staff, "Dashboard")]:
+        calls.clear()
+        data = stats.report(db, token, "live", day, "Month", page=page, compare=False)
+        assert data["previous"] is None and len(calls) == 1
+        assert chart(data, "units", "Pie", compare=False).data
+        both = stats.report(db, token, "live", day, "Month", page=page)
+        assert len(calls) == 3 and both["current"] == data["current"]
+
+
 def test_progress_and_targets(shop):
     from app.components import visuals
     db, admin, staff, *_ = shop

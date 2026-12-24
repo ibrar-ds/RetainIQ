@@ -70,6 +70,21 @@ def shop(tmp_path):
     engine.dispose()
 
 
+def test_sale_dates_ignore_returns_and_future_sales(shop):
+    engine, *_ = shop
+    with engine.begin() as conn:
+        for row, stamp, qty in [(3, "2011-11-30", -1), (4, "2011-12-02", -1),
+                                (5, "2011-12-04", 2)]:
+            conn.exec_driver_sql("""
+                INSERT INTO items(source,invoice_id,product_id,sheet,source_row,sold_at,
+                                  quantity,unit_millipounds,amount_pence)
+                VALUES ('retail_ii',2,7,1,?,?,?,1000,?)
+            """, (row, stamp, qty, qty*100))
+        item, = insights._history(conn, "retail_ii", date(2011, 12, 3), True)
+        assert item["first"] == item["last"] == date(2011, 12, 1)
+        assert sum(item["days"]) == 90 and item["net_pence"] == 8800
+
+
 def test_age_forecast_and_abc(shop, monkeypatch):
     engine, admin, _ = shop
     snapshot = dict(series=[dict(target="Products", code="1", estimates=[10]*30)])

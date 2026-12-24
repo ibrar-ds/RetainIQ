@@ -65,11 +65,15 @@ def _sales(run, source, bounds):
             FROM csv_invoices i JOIN csv_items t ON t.invoice=i.number
             WHERE i.issued_on BETWEEN ? AND ? GROUP BY i.issued_on ORDER BY 1
         """, bounds)
+    # Aggregate in invoice order before grouping by day to avoid sorting every line.
     return run("""
-        SELECT date(i.issued_at),count(DISTINCT i.id),sum(t.quantity),sum(t.amount_pence)
-        FROM invoices i JOIN items t ON t.invoice_id=i.id
-        WHERE i.source=? AND date(i.issued_at) BETWEEN ? AND ?
-        GROUP BY date(i.issued_at) ORDER BY 1
+        SELECT date(issued_at),count(*),sum(units),sum(net)
+        FROM (
+            SELECT i.issued_at,sum(t.quantity) AS units,sum(t.amount_pence) AS net
+            FROM invoices i INDEXED BY invoices_date CROSS JOIN items t ON t.invoice_id=i.id
+            WHERE i.source=? AND date(i.issued_at) BETWEEN ? AND ?
+            GROUP BY i.issued_at,i.id
+        ) GROUP BY 1 ORDER BY 1
     """, (source, *bounds))
 
 

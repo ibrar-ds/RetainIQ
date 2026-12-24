@@ -196,7 +196,7 @@ def save_targets(engine, token, source, day, period, *, revenue, orders, units):
     return goals
 
 
-def report(engine, token, source, day, period, category=None, *, page="Dashboard"):
+def report(engine, token, source, day, period, category=None, *, page="Dashboard", compare=True):
     """Read current and prior figures under one snapshot, without cross-user results."""
     if source not in SOURCES or page not in ("Dashboard", "Revenue"):
         raise ValueError("Invalid report.")
@@ -213,8 +213,8 @@ def report(engine, token, source, day, period, category=None, *, page="Dashboard
             ids = _groups(run, source).get(category)
             if not ids:
                 raise ValueError("Choose an available category.")
-        snapshots = [_snapshot(run, source, period, interval, admin, ids)
-                     for interval in (current, previous)]
+        now = _snapshot(run, source, period, current, admin, ids)
+        prior = _snapshot(run, source, period, previous, admin, ids) if compare else None
         stock = None
         if source == "live":
             stock = dict(run("""
@@ -231,5 +231,5 @@ def report(engine, token, source, day, period, category=None, *, page="Dashboard
                         (f"targets:{source}:{period}:{current[0]}",)).scalar()
             if saved:
                 targets = json.loads(saved)
-        return dict(current=snapshots[0], previous=snapshots[1], stock=stock, admin=admin,
+        return dict(current=now, previous=prior, stock=stock, admin=admin,
                     leaders=leaders, targets=targets)
