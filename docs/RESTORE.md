@@ -6,6 +6,19 @@ As Admin, open Users and settings, choose Backup and download the SQLite file in
 
 Keep separate trusted copies of raw workbooks, processed partitions, trained models, offline forecast runs and local configuration. The database download does not include these files. Allow space for a temporary database and memory for the download.
 
+## Check an initialized shop or backup
+
+Run these commands from the repository root. The first checks the current shop. Use the second with a trusted backup copy at the indicated path. Both open SQLite in read-only mode and print counts without account or customer details.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m app.db.audit
+.\.venv\Scripts\python.exe -m app.db.audit --backup data/restore-check/retainiq.sqlite3
+~~~
+
+Exit code 0 means the checks passed, 1 means a finding needs review and 2 means the audit could not finish. Use a matching schema version. A shop awaiting first Admin setup will report a missing active Admin. A backup should contain zero sessions. The audit checks stored formats and ledger consistency. It cannot verify password strength, identify every incorrect transaction or replace a restore rehearsal. Run during a quiet period because the full SQLite scan holds a read transaction.
+
+On shared Windows computers review inherited permissions for the project folder, local settings, data, model files and backup destination. Keep access limited to trusted operators and required system accounts. Test changes with the account used to run RetainIQ. Git exclusions alone do not restrict access on disk.
+
 ## Verify a copy in isolation
 
 1. Use only a trusted RetainIQ backup. Keep the original download unchanged. Copy it to a new, private folder under data, for example data/restore-check/retainiq.sqlite3. Never place the verification copy over the live file.

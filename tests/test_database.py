@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import engine_for, migrate
+from app.db.audit import inspect_database
 from app.db.import_history import import_history
 
 
@@ -18,6 +19,33 @@ def engine(tmp_path):
     migrate(database)
     yield database
     database.dispose()
+
+
+def test_audit_does_not_create_missing_files(tmp_path):
+    path = tmp_path / "missing.sqlite3"
+    with pytest.raises(FileNotFoundError):
+        inspect_database(path)
+    assert not path.exists()
+
+
+def test_read_only_audit_detects_inconsistent_records(engine, tmp_path):
+    path = tmp_path / "test.sqlite3"
+    with engine.begin() as conn:
+        run = conn.exec_driver_sql
+        run("INSERT INTO users(username,role,password_hash) VALUES ('demo','Staff',?)", ("x"*60,))
+        run("INSERT INTO products(source,code,stock) VALUES ('live','P',5)")
+        run("INSERT INTO invoices(source,number,issued_at) VALUES ('live','1','2026-01-01')")
+        run("""INSERT INTO items(source,invoice_id,product_id,sold_at,quantity,
+               unit_millipounds,amount_pence) VALUES ('live',1,1,'2026-01-01',1,1000,100)""")
+        run("INSERT INTO payments(invoice_id,amount_pence,method) VALUES (1,200,'Cash')")
+    before = path.read_bytes()
+    results = inspect_database(path)
+    assert path.read_bytes() == before
+    assert results["Missing active admin"] == 1
+    assert results["Unexpected password storage format"] == 1
+    assert results["Stock mismatches"] == results["Sale movement mismatches"] == 1
+    assert results["Overpaid live bills"] == 1
+    assert results["Foreign key violations"] == 0
 
 
 def snapshot(folder, price="1.125", pence=113):

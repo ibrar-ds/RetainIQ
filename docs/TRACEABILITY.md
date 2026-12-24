@@ -31,7 +31,7 @@ Each row was checked against section 2.2.1 of Final version of RetainIQ_FYP-I_Pr
 | Performance | analytics, predict | Time five warm loads per page on documented Windows hardware. Proposed median target ≤3 seconds. Check cached reads, stored outputs and zero training calls. Record cold times separately. |
 | Usability | pages | Observe an untrained Admin add a product, save a bill and find revenue without coaching. |
 | Security | auth, audit | Inspect hashes and activity events. Attempt forbidden reads, malformed uploads and invalid writes. Verify sensitive values stay out of logs and Staff responses. |
-| Reliability | db, sales | Force failure after first stock write and verify rollback. Restore backup and reconcile balances and stock. |
+| Reliability | db, sales | Force failure after first stock write and verify rollback. Run the [read-only audit](RESTORE.md#check-an-initialized-shop-or-backup) on an isolated backup and reconcile balances and stock. See test_database.py and test_admin.py. |
 | Maintainability | repository | Review Git history, README, documented functions and service separation. Run pytest in a fresh checkout. |
 | Explainability | predict, forecast | Every prediction has an estimate label and explanation. Check churn drivers and forecast method, horizon and limitations. |
 | Portability | app/main.py | Launch locally on Windows from a new path offline after setup with synthetic data. |

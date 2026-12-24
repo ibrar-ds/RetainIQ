@@ -9,6 +9,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app.db.database import engine_for, migrate
+from app.db.audit import inspect_database
 from app.services import admin, auth, churn, forecast, inventory, sales, toolbar
 
 
@@ -161,6 +162,8 @@ def test_restore(shop, tmp_path):
     assert totals == (17, 3000, 1000, 2000, 1)
     restored = tmp_path / "restored.sqlite3"
     restored.write_bytes(admin.backup(db, owner))
+    assert not any(inspect_database(restored, backup=True).values())
+    assert inspect_database(tmp_path / "shop.sqlite3", backup=True)["Sessions in backup"] == 2
     copy = sqlite3.connect(restored.as_uri()+"?mode=ro", uri=True)
     try:
         assert copy.execute("PRAGMA integrity_check").fetchall() == [("ok",)]

@@ -541,3 +541,9 @@ Project venv python -m pytest -q --tb=short tests/test_churn_features.py tests/t
 Removed the approved temporary clone and verified the original environment with pip check. Added app/ml/compare_models.py and tests/test_compare_models.py. Recorded results in docs/EVALUATION.md. Project venv python -m app.ml.compare_models compared four development folds and six historical forecast windows. No production model changes. New observations are needed before promotion.
 
 Project venv python -m pytest -q --tb=short tests/test_compare_models.py tests/test_churn_features.py tests/test_train_churn.py tests/test_churn_page.py tests/test_forecast.py passed 16 tests with 12 upstream Prophet warnings. Publication awaits approval.
+
+## Read-only database and access review
+
+Added app/db/audit.py and updated tests/test_database.py, tests/test_admin.py, docs/RESTORE.md and docs/TRACEABILITY.md. Project venv python -m app.db.audit completed with no reported issues in the initialized shop. Tests used isolated accounts, deliberate ledger discrepancies and a disposable backup. Project venv python -m pytest -q --tb=short passed 92 tests with 12 upstream Prophet warnings.
+
+Rechecked Git exclusions and reviewed Windows file permissions separately. Filesystem access review remains a local deployment action before shared use. No permissions, original database records or external services were changed. Publication awaits approval.
