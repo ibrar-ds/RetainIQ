@@ -1,6 +1,6 @@
 # RetainIQ handover
 
-[Private repository](https://github.com/ibrar-ds/RetainIQ) · [Verified application revision](https://github.com/ibrar-ds/RetainIQ/commit/b39215faa7174f8042515d57906ab1b8c6c60cb8) · [Windows CI](https://github.com/ibrar-ds/RetainIQ/actions/runs/50904603952)
+[Private repository](https://github.com/ibrar-ds/RetainIQ) · [Verified application revision](https://github.com/ibrar-ds/RetainIQ/commit/a49219f5454fe6ac549a4935349a45ffc00c6b71) · [Windows CI](https://github.com/ibrar-ds/RetainIQ/actions/runs/51126900066)
 
 ## Reproduce on Windows
 
@@ -21,7 +21,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app/main.py
 ```
 
-If main has moved, use `git switch --detach b39215faa7174f8042515d57906ab1b8c6c60cb8` immediately after entering the new clone to reproduce the tested revision. Keep the handover guide open separately. Use the local URL printed by Streamlit. If another copy is running, append `--server.port 8511` and use the demo URL. Stop the terminal server with Ctrl+C.
+If main has moved, use `git switch --detach a49219f5454fe6ac549a4935349a45ffc00c6b71` immediately after entering the new clone to reproduce the tested revision. Keep the handover guide open separately. Use the local URL printed by Streamlit. If another copy is running, append `--server.port 8511` and use the demo URL. Stop the terminal server with Ctrl+C.
 
 ## Five-minute viva
 
@@ -47,10 +47,10 @@ The verification uses a separate checkout and Python environment on the same Win
 | --- | --- |
 | GitHub main and fresh clone SHA | Pass · identical at verification |
 | Isolated Windows installation | Pass · Python 3.11.9, SQLite 3.45.1, pip check clean |
-| Fresh local suite | Pass · 71 tests in 268.47 seconds |
-| Windows GitHub Actions | Pass · 71 tests in 101.52 seconds |
-| Localhost and synthetic data | Pass · Chrome Admin setup, sign-in, upload, bill lookup and sign-out. Streamlit AppTest confirmed £23.00, two orders, two new customers and four units. |
+| Fresh local suite | Pass · 87 tests in 116.90 seconds |
+| Windows GitHub Actions | Pass · Synthetic tests completed on the verified revision |
+| Localhost and synthetic data | Pass · Chrome checked sign-in, all 11 pages at desktop and mobile widths and sign-out. The demo import produced £23.00, two orders, two new customers and four units. Repeating the import added zero invoices. |
 | Missing models | Pass · refresh warnings, no invented scores or forecasts |
 | Local workbook settings | Pass · temporary path and environment override, no private workbook used |
 
-Both test runs reported 12 upstream Prophet warnings about a deprecated pandas argument. The linked workflow ran with a Node 20 retirement warning. Updated action references require a new GitHub run after publication.
+The local suite reported 12 upstream Prophet warnings about a deprecated pandas argument. The optional browser check used a separate Playwright installation and Chrome.

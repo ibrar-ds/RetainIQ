@@ -3,7 +3,7 @@
 Fresh project confirmed by user. Keep D:\RetainIQ-FYP open. Edit only RetainIQ.
 NEXT runs only the first unfinished numbered prompt in Codex-Prompts. In a new chat use EXTRA-Resume-New-Chat.txt first. Publishing requires separate approval.
 
-Numbered roadmap completed through Step 22. Publication of the handover changes awaits separate approval.
+Numbered roadmap completed through Step 22. The redesigned app was published and verified at a49219f.
 
 ## GitHub connection before Step 03
 
@@ -32,10 +32,10 @@ Numbered roadmap completed through Step 22. Publication of the handover changes 
 | 16 | Reports | Done | Passed |
 | 17 | Settings Backup Help | Done | Passed |
 | 18 | Integration and UI | Done | Automated checks passed |
-| 19 | Documentation and Viva | Pending | Pending |
-| 20 | GitHub Repository | Pending | Pending |
-| 21 | Review Commit Push | Pending | Pending |
-| 22 | Fresh Clone and Handover | Pending | Pending |
+| 19 | Documentation and Viva | Done | Setup and synthetic demo verified |
+| 20 | GitHub Repository | Done | Remote verified |
+| 21 | Review Commit Push | Done | Published app verified |
+| 22 | Fresh Clone and Handover | Done | 87 tests passed |
 
 ## 01 Git and Virtual Environment
 
@@ -525,3 +525,8 @@ Project venv python -m pytest -q --tb=short tests/test_admin.py tests/test_found
 Updated app/components/administration.py, app/components/visuals.css, docs/GUIDE.md and tests/test_admin.py. Quick guide links reflect the signed-in role. FAQ filters questions and answers, and Contact shows the current delivery mode. No external message sent.
 
 Project venv python -m pytest -q --tb=short passed 87 tests with 12 Prophet pandas deprecation warnings. python tests/browser_smoke.py with local browser tools passed all 11 pages at 1366 and 390 pixels, keyboard login and sign out. Temporary Chrome checks covered three Help Center themes, FAQ, Contact and navigation. After final CSS alignment the FAQ check briefly matched old and new content during rerun. Waiting for one filtered result passed. Manual review and publication approval remain pending.
+## 2026-12-24 · Fresh installation audit
+
+Verified GitHub main, local application and isolated Windows clone at a49219f. Created a separate Python 3.11 environment and ran pip install -r requirements-dev.txt, pip check, python -m app.demo and python -m pytest -q --tb=short. All 87 tests passed with 12 Prophet warnings. The synthetic shop test covered partial payment, settlement, stock, role restrictions, prediction pipelines, export and backup integrity. Chrome checked 11 pages at two widths using Playwright from the local browser tools. Repeated demo import added no duplicates. SQLite integrity and foreign key checks passed on the temporary demo.
+
+Updated this tracker and docs/HANDOVER.md. The path and credential-pattern review found a mock credential in a test. No private database, model or .env was needed. Real shop accuracy and external mail delivery remain unverified. No application changes or remote writes.
