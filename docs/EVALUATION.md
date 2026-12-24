@@ -40,6 +40,31 @@ The replay reproduced the reported mean errors and all seven 30-day series. Each
 
 These percentages measure reductions in error. The weekly baseline had lower sMAPE on every target. The same three windows determined model selection. Freeze the methods before evaluating a new complete 30-day window. Avoid using forecast quantities for automatic purchasing.
 
+## Offline candidate comparison
+
+Run `python -m app.ml.compare_models` with the project environment after building the 90-day churn cohorts and importing the workbook into SQLite. It reads local data and prints aggregate results. It does not publish or save models.
+
+Churn results average the same four development folds. The original September holdout was excluded from this experiment. Accuracy and recall use a threshold of 0.50. Higher PR-AUC indicates better ranking. Lower Brier scores indicate smaller squared probability errors.
+
+| Logistic regression | PR-AUC | Accuracy | Recall | Brier |
+| --- | ---: | ---: | ---: | ---: |
+| Current | 0.8053 | 70.35% | 73.88% | 0.2041 |
+| Signed log, balanced | 0.8123 | 69.57% | 70.17% | 0.1994 |
+| Signed log, natural | 0.8123 | 70.08% | 73.95% | 0.1973 |
+| Natural with rolling calibration | 0.8123 | 68.27% | 75.62% | 0.2075 |
+
+The candidates compress each feature using sign(x) times log(1 + |x|) and use stronger regularization (C = 0.1). Natural weighting keeps the original class frequencies. The calibrator uses only earlier out-of-fold scores, falling back to the natural model in the first period. The natural model merits prospective testing. Additional calibration increased average error.
+
+Forecast comparisons use six consecutive 30-day windows with origins from 11 June through 8 November 2011. These include the three original selection periods. The blend averages the current method and the weekly baseline equally. Each period has equal weight.
+
+| Daily mean absolute error | Current | Weekly baseline | Blend |
+| --- | ---: | ---: | ---: |
+| Revenue (GBP) | 10,184.59 | 11,805.64 | 10,352.19 |
+| Total units | 5,344.16 | 6,168.99 | 5,299.69 |
+| Individual product units | 127.94 | 206.33 | 155.13 |
+
+The blend reduced total unit error by 0.83% but increased revenue and product errors. Keep the current application models pending evaluation on new outcomes. These exploratory results do not establish performance on a live shop.
+
 ## Viva questions
 
 | Module and question | Answer |

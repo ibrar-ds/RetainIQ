@@ -535,3 +535,9 @@ Updated this tracker and docs/HANDOVER.md. The path and credential-pattern revie
 Rebuilt the five churn cohorts and refitted the three candidates in memory. Verified chronological validation PR-AUC and the selected model's holdout metrics against the saved report. Replayed workbook forecasts from read-only SQLite and compared aggregate metrics and seven series. Updated docs/EVALUATION.md with calibration, overfitting and baseline comparisons. No saved models or shop records changed.
 
 Project venv python -m pytest -q --tb=short tests/test_churn_features.py tests/test_train_churn.py tests/test_churn_page.py tests/test_forecast.py passed 13 tests with 12 upstream Prophet warnings. Future work requires new observed outcomes for independent forecast and live churn evaluation. Publication awaits approval.
+
+## Offline model comparison
+
+Removed the approved temporary clone and verified the original environment with pip check. Added app/ml/compare_models.py and tests/test_compare_models.py. Recorded results in docs/EVALUATION.md. Project venv python -m app.ml.compare_models compared four development folds and six historical forecast windows. No production model changes. New observations are needed before promotion.
+
+Project venv python -m pytest -q --tb=short tests/test_compare_models.py tests/test_churn_features.py tests/test_train_churn.py tests/test_churn_page.py tests/test_forecast.py passed 16 tests with 12 upstream Prophet warnings. Publication awaits approval.
