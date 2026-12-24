@@ -593,3 +593,14 @@ Updated tests/browser_smoke.py and tests/test_customers.py. With TEMP and TMP un
 ## Field focus appearance
 
 Updated app/components/shell.py and app/components/visuals.css to use native field borders and theme-aware keyboard outlines. Added checks in tests/browser_smoke.py for Username and Password across Default, White and Black. With TEMP and TMP under .venv and `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, ran `.\.venv\Scripts\python.exe tests/browser_smoke.py`. Chrome 159 passed keyboard navigation and all 11 page layouts at 1366 and 390 pixels. No numbered prompt remains. Publication awaits approval.
+
+## Final shop checks
+
+Updated tests/test_integration.py, tests/browser_smoke.py and docs/INTEGRATION.md. Ran the following from the project root with TEMP and TMP under .venv and the project venv interpreter.
+
+- `python -m pytest -q --tb=short tests/test_integration.py::test_busy_shop_reconciliation` passed on the disposable 100-invoice shop.
+- `python -m pytest -q --tb=short` passed 99 tests with 12 upstream Prophet warnings.
+- With PYTHONPATH set to .venv/browser-tools, `python tests/browser_smoke.py` passed on Chrome 159. Additional temporary browser checks and their limitations are in docs/INTEGRATION.md.
+- `python -m pip check` and `python -m app.db.audit` reported no issues. The historical evaluation was repeated without publishing models. One authorized self-addressed contact notification was confirmed in the inbox.
+
+No numbered prompt remains. Live accuracy awaits later outcomes. Physical phone, screen reader and uncoached usability checks remain unverified. GitHub publication awaits approval.

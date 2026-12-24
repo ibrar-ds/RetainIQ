@@ -193,6 +193,54 @@ def check(page, secret):
     page.get_by_label("Username", exact=True).wait_for()
 
 
+def check_touch_and_keyboard(browser, url, secret):
+    """Exercise a touch viewport, keyboard sign-in and a half-width reflow check."""
+    page = browser.new_page(viewport=dict(width=390, height=844), has_touch=True,
+                            is_mobile=True, device_scale_factor=2)
+    page.set_default_timeout(20000)
+    try:
+        page.goto(url)
+        username = page.get_by_role("textbox", name="Username", exact=True)
+        username.wait_for()
+        for _ in range(16):
+            page.keyboard.press("Tab")
+            if username.evaluate("el => el === document.activeElement"):
+                break
+        assert username.evaluate("el => el === document.activeElement")
+        page.keyboard.type("Owner")
+        page.keyboard.press("Tab")
+        assert page.get_by_label("Password", exact=True).evaluate("el => el === document.activeElement")
+        page.keyboard.type(secret)
+        page.keyboard.press("Enter")
+        page.get_by_role("heading", name="Dashboard", exact=True).wait_for()
+        page.get_by_role("button", name="Theme", exact=True).tap()
+        page.get_by_role("group", name="Appearance").get_by_role("button", name="White").tap()
+        page.wait_for_function("document.documentElement.dataset.riq === 'White'")
+        page.locator(".st-key-report_filters [data-testid='stSelectbox']").first.tap()
+        page.get_by_role("option", name="CSV history").tap()
+        page.get_by_role("button", name="Latest activity", exact=False).tap()
+        page.locator(".riq-peak").wait_for()
+        chart = page.locator(".st-key-sales_plot .js-plotly-plot").first
+        chart.wait_for()
+        for width, height in ((390, 844), (683, 384), (320, 640)):
+            page.set_viewport_size(dict(width=width, height=height))
+            page.wait_for_timeout(600)
+            assert page.evaluate("innerWidth") == width
+            assert chart.evaluate("""el => {
+                const box = el.getBoundingClientRect();
+                const labels = [...el.querySelectorAll('text')].filter(t => t.textContent.trim());
+                return box.left >= 0 && box.right <= innerWidth+1 && labels.length > 0 &&
+                    labels.every(t => {
+                        const rect = t.getBoundingClientRect();
+                        return rect.left >= 0 && rect.right <= innerWidth+1;
+                    });
+            }"""), width
+            assert not page.get_by_test_id("stException").count()
+        print("Keyboard sign-in, touch and chart reflow passed", flush=True)
+    finally:
+        page.close()
+
+
 @contextmanager
 def demo_directory():
     """Allow Windows to release pending file handles after the demo server exits."""
@@ -265,6 +313,7 @@ main()
                     page = browser.new_page(viewport=dict(width=1366, height=768))
                     page.goto(url)
                     check(page, secret)
+                    check_touch_and_keyboard(browser, url, secret)
                     print("Chrome", browser.version, "passed", flush=True)
                 finally:
                     browser.close()

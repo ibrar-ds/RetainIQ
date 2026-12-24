@@ -78,7 +78,28 @@ All small-shop warm medians met the proposed three-second target. In an addition
 - Reliability and security. The end-to-end test checks a blocked sale, role projections, saved forecasts, local messages, restore integrity and session removal. Contact delivery is isolated. No real mail is sent.
 - Explainability. Churn contributions reconcile in automated tests. Forecast views distinguish estimates and describe the method for Admin. Product demand and model accuracy remain subject to the limitations in the forecasting and churn guides.
 - Browser usability. Chrome 159.0.8154.110 checked login by Enter, Tab between navigation buttons, activation by Enter, all eleven Admin headings, page-level horizontal overflow at widths 1366 and 390, and sign-out. Staff controls are checked in AppTest. The mobile check resizes the viewport after desktop navigation.
-- Manual follow-up. Observe an untrained Admin adding a product, saving a sale and finding revenue without coaching. Check touch navigation, keyboard-only form completion, screen reader focus order, 200% zoom and chart labels on a physical small screen. Full-workbook end-to-end browser timing and a second machine remain unverified. No accessibility conformance claim is made.
+
+### Shop and browser verification, 25 December 2026
+
+The disposable shop test in tests/test_integration.py creates 50 products and 30 customers. It posts 100 two-line invoices, retries selected transactions, settles 25 bills, and attempts a sale with insufficient stock. It checks every customer balance and stock count, report totals, Staff restrictions and a reopened backup.
+
+| Reconciled result | Expected and observed |
+| --- | ---: |
+| Units sold | 300 |
+| Net sales | £900.00 |
+| Payments | £562.50 |
+| Outstanding | £337.50 |
+| Out of stock / low / normal | 10 / 10 / 30 |
+
+Chrome touch emulation covered theme selection, the CSV date shortcut and chart labels at 320, 390 and 683 CSS pixels. Keyboard-only sign-in is part of the browser test. Separate local checks completed product entry using the keyboard and followed a new customer sale through to £3.50 in Revenue. At native 200% browser zoom the Dashboard showed no page-level horizontal overflow. An earlier attempt using CSS magnification placed a dropdown outside the viewport. The browser zoom test used a temporary profile and verified the viewport scale.
+
+One local run used a disposable database populated with the historical workbook tables needed by the views, including 1,038,818 lines. From login submission to the first Dashboard chart took 1.63 s. From navigation click to the first Revenue chart took 0.31 s and to the Reports preview took 0.46 s. These are individual observations with a running server. They exclude preparation and do not measure all charts finishing.
+
+A separate, one-time notification through the configured Gmail account was verified in its own inbox. Automated tests continue to run offline with mail isolated.
+
+The historical churn holdout and 84 forecast validation results reproduced the published metrics in [Evaluation](EVALUATION.md). Accuracy on a live shop requires recorded outcomes after the prediction cutoff. Recheck churn after 90 observed days and forecasts after 30 complete days, retaining the original dated predictions.
+
+Manual follow-up remains for an uncoached first-time operator, physical phone interaction and focus order with a screen reader. Emulation and scripted journeys do not establish accessibility conformance.
 
 ## Repeat the checks
 

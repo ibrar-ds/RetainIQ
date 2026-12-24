@@ -18,6 +18,7 @@ from streamlit.testing.v1 import AppTest
 
 from app.components.shell import PAGES
 from app.db import database
+from app.db.audit import inspect_database
 from app.ml.features import FEATURES
 from app.ml.train_churn import fit
 from app.ml.train_forecast import train
@@ -99,6 +100,70 @@ def test_shop_journey(demo, tmp_path):
             assert copy.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == count
     finally:
         copy.close()
+
+
+def test_busy_shop_reconciliation(demo, tmp_path):
+    """Check 100 two-line bills against independent stock and customer totals."""
+    db, owner, clerk = demo
+    products = []
+    for i in range(50):
+        opening = 6 if i < 10 else 8 if i < 20 else 20
+        fields = dict(code=f"P{i:02}", name=f"Product {i}", unit="piece", category="Home",
+                      opening=opening, reorder_level=2, lead_days=3, selling=str(1+i%5), cost="0.50")
+        products.append(inventory.save(db, owner, fields))
+    purchases, payments = [0]*30, [0]*30
+    for i in range(100):
+        buyer, first, second = i % 30, i % 50, (i+1) % 50
+        details = (dict(name=f"Buyer {buyer}", phone=f"000000{buyer:04}", location="Demo")
+                   if i < 30 else None)
+        cart = [(products[first], 1, 100*(1+first%5)), (products[second], 2, 100*(1+second%5))]
+        total = cart[0][2] + 2*cart[1][2]
+        paid = (total, total//2, 0, 0)[i % 4]
+        args = (db, clerk, f"sale-{i}", f"C{buyer:02}", cart, f"{paid/100:.2f}", "Cash", details)
+        bill = sales.checkout(*args)
+        assert bill["total"] == total and bill["balance"] == total-paid
+        if i % 10 == 0:
+            assert sales.checkout(*args) == bill
+        if i % 4 == 3:
+            payment = (db, owner, bill["number"], str(total//100), "Card", f"settle-{i}")
+            assert customers.settle(*payment) == customers.settle(*payment)
+            paid = total
+        purchases[buyer] += total
+        payments[buyer] += paid
+
+    for i, (spent, paid) in enumerate(zip(purchases, payments)):
+        account = customers.account(db, owner, "live", f"C{i:02}")
+        assert (account["total"], account["paid"], account["due"]) == (spent, paid, spent-paid)
+    stock = inventory.catalogue(db, clerk)
+    assert [p["stock"] for p in stock] == [0]*10 + [2]*10 + [14]*30
+    assert [p["status"] for p in stock] == ["Critical"]*10 + ["Low"]*10 + ["Normal"]*30
+    assert all("cost_pence" not in p for p in stock)
+    with pytest.raises(ValueError):
+        sales.checkout(db, clerk, "oversell", "C00",
+                       [(products[20], 1, 100), (products[0], 1, 100)], "0", "Cash")
+    assert inventory.catalogue(db, owner)[20]["stock"] == 14
+    with pytest.raises(PermissionError):
+        reports.summary(db, clerk, reports.Filters("Sales", "live"))
+    with pytest.raises(PermissionError):
+        admin.backup(db, clerk)
+    assert sum(purchases) == 90000 and sum(payments) == 56250
+    summary = reports.summary(db, owner, reports.Filters("Sales", "live"))
+    assert summary.totals == {"Bills": 100, "Net units": 300, "Net sales": 900}
+    ledger = reports.summary(db, owner, reports.Filters("Customer ledger", "live"))
+    assert ledger.count == 100
+    assert ledger.totals == {"Net purchases": 900, "Paid": 562.5, "Balance": 337.5}
+    with db.connect() as conn:
+        days = conn.exec_driver_sql("SELECT DISTINCT date(issued_at) FROM invoices").scalars().all()
+    snapshots = [analytics.report(db, owner, "live", date.fromisoformat(day), "Today")["current"]
+                 for day in sorted(days)]
+    assert [sum(row[k] for row in snapshots) for k in ("orders", "units", "new", "revenue")] == [
+        100, 300, 30, 90000]
+    restored = tmp_path / "busy-shop.sqlite3"
+    restored.write_bytes(admin.backup(db, owner))
+    assert not any(inspect_database(restored, backup=True).values())
+    with sqlite3.connect(restored.as_uri()+"?mode=ro", uri=True) as copy:
+        assert copy.execute("SELECT count(*),sum(balance_pence) FROM receivables").fetchone() == (100, 33750)
+    copy.close()
 
 
 def test_page_timings(demo):
