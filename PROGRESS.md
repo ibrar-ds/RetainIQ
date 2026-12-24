@@ -530,3 +530,8 @@ Project venv python -m pytest -q --tb=short passed 87 tests with 12 Prophet pand
 Verified GitHub main, local application and isolated Windows clone at a49219f. Created a separate Python 3.11 environment and ran pip install -r requirements-dev.txt, pip check, python -m app.demo and python -m pytest -q --tb=short. All 87 tests passed with 12 Prophet warnings. The synthetic shop test covered partial payment, settlement, stock, role restrictions, prediction pipelines, export and backup integrity. Chrome checked 11 pages at two widths using Playwright from the local browser tools. Repeated demo import added no duplicates. SQLite integrity and foreign key checks passed on the temporary demo.
 
 Updated this tracker and docs/HANDOVER.md. The path and credential-pattern review found a mock credential in a test. No private database, model or .env was needed. Real shop accuracy and external mail delivery remain unverified. No application changes or remote writes.
+## 2026-12-24 · Historical model audit
+
+Rebuilt the five churn cohorts and refitted the three candidates in memory. Verified chronological validation PR-AUC and the selected model's holdout metrics against the saved report. Replayed workbook forecasts from read-only SQLite and compared aggregate metrics and seven series. Updated docs/EVALUATION.md with calibration, overfitting and baseline comparisons. No saved models or shop records changed.
+
+Project venv python -m pytest -q --tb=short tests/test_churn_features.py tests/test_train_churn.py tests/test_churn_page.py tests/test_forecast.py passed 13 tests with 12 upstream Prophet warnings. Future work requires new observed outcomes for independent forecast and live churn evaluation. Publication awaits approval.

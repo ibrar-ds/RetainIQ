@@ -10,6 +10,36 @@ These results summarize the recorded workbook runs. The small synthetic demonstr
 
 **Operational limits.** This is a local SQLite application for a trusted device. Test backups before relying on them. Historical payment details, personal contacts, costs and real opening stock cannot be inferred from workbook sales. Simulated stock is optional. Monitor changes in buyer behavior and re-evaluate on later periods before applying historical conclusions to a live shop. No measured financial uplift or user satisfaction is claimed. See [integration evidence](INTEGRATION.md).
 
+## Historical model audit · 24 December 2026
+
+Rebuilding the five development cohorts from the local retail partitions reproduced the saved features and labels. Each training label window ended before the next validation cutoff. Each fold fitted its own imputer and, for logistic regression, scaler. The review found no future-data leakage in these paths. It did not independently verify the original data collection process.
+
+### Churn risk bands
+
+The table uses the existing dashboard thresholds on the 5,281 buyers in the September holdout. The 0.50 decision threshold used for accuracy is separate from these bands.
+
+| Band | Buyers | Mean predicted risk | Inactive within 90 days | Observed rate |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 1,399 | 20.80% | 297 | 21.23% |
+| Medium | 1,504 | 55.79% | 800 | 53.19% |
+| High | 2,378 | 84.69% | 1,894 | 79.65% |
+
+High-band risk was overestimated by 5.04 percentage points. Use the ranking to prioritize review. Validate any probability adjustment on later periods and keep the existing test set out of tuning. Predicting the training inactivity rate for everyone gave a Brier score of 0.2477, compared with 0.1811 for logistic regression. Lower is better.
+
+Random forest showed the largest drop in mean average precision from training (0.9689) to chronological validation (0.7984). This suggests possible overfitting. Seasonal changes and different inactivity rates also affect the comparison. Logistic regression validation scores ranged from 0.6235 to 0.8816, so the mean alone hides meaningful variation.
+
+### Forecast stability
+
+The replay reproduced the reported mean errors and all seven 30-day series. Each backtest ranked products using only past sales. The weekly baseline repeats the previous seven days.
+
+| Target | Selected model | Reduction in mean absolute error vs weekly baseline | Windows with lower error |
+| --- | --- | ---: | ---: |
+| Revenue | XGBoost | 9.29% | 2 of 3 |
+| Total units | XGBoost | 14.35% | 2 of 3 |
+| Individual products | Prophet | 28.62% | 3 of 3 on average across products |
+
+These percentages measure reductions in error. The weekly baseline had lower sMAPE on every target. The same three windows determined model selection. Freeze the methods before evaluating a new complete 30-day window. Avoid using forecast quantities for automatic purchasing.
+
 ## Viva questions
 
 | Module and question | Answer |
