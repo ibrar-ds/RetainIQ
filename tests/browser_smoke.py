@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.components.shell import PAGES
 from app.db import database
-from app.services import auth
+from app.demo import SAMPLE
+from app.services import auth, history_csv
 
 
 def check(page, secret):
@@ -108,6 +109,13 @@ def check(page, secret):
         sidebar.get_by_role("button", name=name, exact=True).click()
         page.get_by_role("heading", name=name, exact=True).wait_for()
         page.wait_for_timeout(400)
+        if name == "Dashboard":
+            page.locator(".st-key-report_filters [data-testid='stSelectbox']").first.click()
+            page.get_by_role("option", name="CSV history").click()
+            page.get_by_role("button", name="Latest activity", exact=False).click()
+            peak = page.locator(".riq-peak")
+            peak.wait_for()
+            assert "£23.00" in peak.inner_text() and "10 May" in peak.inner_text()
         for width in (1366, 390):
             page.set_viewport_size(dict(width=width, height=800))
             page.wait_for_timeout(350)
@@ -160,6 +168,9 @@ def run():
         database.migrate(engine)
         secret = secrets.token_urlsafe()
         auth.create_admin(engine, "Owner", secret)
+        token = auth.login(engine, "Owner", secret)
+        history_csv.process(engine, token, SAMPLE, commit=True)
+        auth.logout(engine, token)
         engine.dispose()
         script = folder / "demo.py"
         script.write_text("""from contextlib import contextmanager

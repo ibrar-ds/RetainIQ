@@ -196,7 +196,29 @@ def save_targets(engine, token, source, day, period, *, revenue, orders, units):
     return goals
 
 
-def report(engine, token, source, day, period, category=None, *, page="Dashboard", compare=True):
+def _latest_activity(run, source, ids, through):
+    """Use the same invoice date and product filters as the dashboard."""
+    bounds = ("1900-01-01", str(through + DAY))
+    if source == "csv":
+        stamp = run("""
+            SELECT max(i.issued_on) FROM csv_invoices i
+            WHERE i.issued_on>=? AND i.issued_on<?
+            AND EXISTS (SELECT 1 FROM csv_items t WHERE t.invoice=i.number)
+        """, bounds).scalar()
+    else:
+        product = "AND t.product_id IN (SELECT value FROM json_each(?))" if ids else ""
+        args = (source, *bounds) + ((json.dumps(ids),) if ids else ())
+        stamp = run(f"""
+            SELECT i.issued_at FROM invoices i INDEXED BY invoices_date
+            WHERE i.source=? AND i.issued_at>=? AND i.issued_at<?
+            AND EXISTS (SELECT 1 FROM items t WHERE t.invoice_id=i.id {product})
+            ORDER BY i.issued_at DESC LIMIT 1
+        """, args).scalar()
+    return date.fromisoformat(stamp[:10]) if stamp else None
+
+
+def report(engine, token, source, day, period, category=None, *, page="Dashboard", compare=True,
+           latest_through=None):
     """Read current and prior figures under one snapshot, without cross-user results."""
     if source not in SOURCES or page not in ("Dashboard", "Revenue"):
         raise ValueError("Invalid report.")
@@ -231,5 +253,8 @@ def report(engine, token, source, day, period, category=None, *, page="Dashboard
                         (f"targets:{source}:{period}:{current[0]}",)).scalar()
             if saved:
                 targets = json.loads(saved)
-        return dict(current=now, previous=prior, stock=stock, admin=admin,
-                    leaders=leaders, targets=targets)
+        result = dict(current=now, previous=prior, stock=stock, admin=admin,
+                      leaders=leaders, targets=targets)
+        if page == "Dashboard" and not now["has_data"] and latest_through:
+            result["latest"] = _latest_activity(run, source, ids, latest_through)
+        return result

@@ -1,6 +1,6 @@
 """Dashboard and revenue views. Plot only the authorized metric series."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from itertools import accumulate
 
@@ -10,7 +10,7 @@ import streamlit as st
 from app.components import visuals, world
 from app.services.admin import preferences
 from app.services import toolbar
-from app.components.shell import select_page
+from app.components.shell import PAGES, select_page
 
 from app.services import analytics as stats
 
@@ -238,10 +238,36 @@ def _targets(engine, token, source, day, period, category, data):
                       for k, target in goals.items() if target])
 
 
+def _peak(current, key, period):
+    """Find the first positive peak in the selected metric's original time slots."""
+    points = current["series"]
+    if len(points) < 2:
+        return None
+    high = max((row[key] or 0 for row in points), default=0)
+    if high <= 0:
+        return None
+    matches = [i for i, row in enumerate(points) if row[key] == high]
+    i = matches[0]
+    start = current["interval"][0]
+    if period == "Today":
+        when = f"{i:02}:00–{i:02}:59"
+    elif period == "Year":
+        when = start.replace(month=i+1).strftime("%B %Y")
+    else:
+        when = (start + timedelta(days=i)).strftime("%a, %d %b")
+    if len(matches) > 1:
+        when += f" + {len(matches)-1} more"
+    return when, value(high, key)
+
+
+def _jump_to_activity(widget, latest):
+    st.session_state[widget] = latest
+
+
 def render(engine, token, page, defaults=None):
     defaults = defaults or toolbar.DEFAULTS
     revenue = page == "Revenue"
-    filters = st.container(key="report_filters", gap="small")
+    filters = st.container(key="report_filters", gap="small", border=not revenue)
     a, b, c = filters.columns([1, 1, 1], vertical_alignment="bottom")
     source = a.selectbox("Source", list(stats.SOURCES), format_func=stats.SOURCES.get,
                          help="Workbook covers 1 Dec 2009 to 9 Dec 2011. CSV history stores daily dates only.")
@@ -261,9 +287,25 @@ def render(engine, token, page, defaults=None):
     if not day:
         st.info("Select an app date.")
         return
-    data = stats.report(engine, token, source, day, period, category, page=page, compare=compare)
+    data = stats.report(engine, token, source, day, period, category, page=page,
+                        compare=compare, latest_through=today if not revenue else None)
     current, previous = data["current"], data["previous"]
     dates = span(current) + (f"  vs  {span(previous)}" if compare else "")
+    if not revenue and not current["has_data"]:
+        latest = data["latest"]
+        if latest:
+            with st.container(key="dashboard_empty", horizontal=True, vertical_alignment="center"):
+                st.markdown("**No matching sales in this period.**")
+                st.button(f"Latest activity · {latest:%d %b %Y}", icon=":material/event_available:",
+                          key="latest_activity", on_click=_jump_to_activity,
+                          args=(f"day_{page}_{source}", latest),
+                          help="Jump to the latest activity for this source and category.")
+        else:
+            hint = ("Try All categories." if category else
+                    {"live": "Record a sale in Sales entry.",
+                     "csv": "Import a file in Sales entry → Historical CSV.",
+                     "retail_ii": "Choose Live shop or CSV history to view other sales."}[source])
+            st.info(f"No matching sales in {stats.SOURCES[source]}. {hint}")
     with st.container(key="period_heading", horizontal=True, vertical_alignment="center"):
         st.markdown("**Net sales**" if revenue else "**Sales activity**", width="content")
         st.caption(dates, width="content")
@@ -284,12 +326,13 @@ def render(engine, token, page, defaults=None):
             for col, key in zip(st.columns(len(keys)), keys):
                 change = delta(current[key], previous[key]) if compare else None
                 flat = change in ("+0.0%", "-0.0%")
+                prior = f"Previous period · {value(previous[key], key)}" if compare else None
                 col.metric(LABELS[key], value(current[key], key), "0.0%" if flat else change,
-                           icon=f":material/{ICONS[key]}:", border=True, height="stretch",
+                           icon=f":material/{ICONS[key]}:", border=True, height="stretch", help=prior,
                            delta_color="off" if flat else "normal", delta_arrow="off" if flat else "auto")
     if revenue and compare:
         _comparison(current, previous)
-    if not current["has_data"]:
+    if revenue and not current["has_data"]:
         st.info("No matching sales in this period. Try another app date, source or category.")
     show_activity = not revenue and data["admin"] and current["has_data"]
     area = st.container(key="sales_analysis")
@@ -325,6 +368,11 @@ def _sales_chart(data, revenue, period, source, compare, defaults, options):
     preferred = defaults["chart"] if defaults["chart"] in styles else "Bar"
     style = b.selectbox("Chart", styles, index=styles.index(preferred))
     cumulative = style == "Running total"
+    peak = _peak(current, key, period) if not revenue and not cumulative else None
+    if peak:
+        when, amount = peak
+        st.html(f'<div class="riq-peak"><span>Peak {LABELS[key].lower()}</span>'
+                f'<strong>{amount}</strong><span>{when}</span></div>')
     if cumulative:
         st.caption("Each point shows the total since the start of its period, including returns.")
     if style == "Pie":
@@ -354,11 +402,15 @@ def _details(engine, token, data, source, category, revenue, options):
     if data["admin"]:
         st.caption("Net sales include refunds. Orders count distinct purchase bills. "
                    "New customers made their first purchase in this source during the period.")
-        _finance(current, source, category)
+        if revenue or source == "live":
+            _finance(current, source, category)
     if not revenue:
         if data["admin"] and source == "retail_ii":
             world.render(engine, token, current["interval"], category)
-        sellers, summary = st.columns([3, 2], border=True)
+        if source == "live":
+            sellers, summary = st.columns([3, 2], border=True)
+        else:
+            sellers = st.container(border=True)
         with sellers:
             st.markdown("**Best sellers by net units**")
             if data["leaders"]:
@@ -367,11 +419,9 @@ def _details(engine, token, data, source, category, revenue, options):
                     st.dataframe(data["leaders"], hide_index=True, width="stretch")
             else:
                 st.caption("No products with positive net units in this period.")
-        with summary:
-            st.markdown("**Inventory summary**")
-            if data["stock"] is None:
-                st.caption("Select Live shop to see current stock. Historical files have no stock counts.")
-            else:
+        if source == "live":
+            with summary:
+                st.markdown("**Inventory summary**")
                 for key, label in (("active", "Active items"), ("low", "Low stock"),
                                    ("critical", "Out of stock")):
                     st.metric(label, data["stock"][key], border=True)
@@ -384,4 +434,5 @@ def _details(engine, token, data, source, category, revenue, options):
             actions.insert(0, "Churn risk")
         for col, target in zip(st.columns(len(actions)), actions):
             col.button(f"Open {target.lower()}", key=f"open_{target}", width="stretch",
+                       icon=f":material/{PAGES[target][0]}:",
                        on_click=_open, args=(target, source))

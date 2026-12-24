@@ -38,6 +38,25 @@ def _sale(shop):
     return bill["number"]
 
 
+def test_dashboard_latest_activity_and_peaks(shop):
+    from app.components.analytics import _peak
+    db, admin, staff, *_ = shop
+    _sale(shop)
+    day = date(2024, 1, 10)
+    sale = date(2023, 12, 31)
+    for category in ("Home", "Office", None):
+        result = stats.report(db, staff, "live", day, "Today", category, latest_through=day)
+        assert result["latest"] == sale
+    assert stats.report(db, admin, "live", day, "Today", latest_through=date(2023, 1, 1))["latest"] is None
+    now = stats.report(db, admin, "live", sale, "Today")["current"]
+    assert _peak(now, "revenue", "Today") == ("23:00–23:59", "£80.00")
+    now = stats.report(db, staff, "live", sale, "Month")["current"]
+    assert _peak(now, "units", "Month") == ("Sun, 31 Dec", "5")
+    now["series"][0]["units"] = 5
+    assert _peak(now, "units", "Month")[0].endswith("+ 1 more")
+    assert _peak(result["current"], "units", "Today") is None
+
+
 def test_no_previous_query_when_comparison_disabled(shop, monkeypatch):
     db, admin, staff, *_ = shop
     _sale(shop)

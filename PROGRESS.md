@@ -567,3 +567,11 @@ Fetched origin and verified that main had five local commits and zero remote-onl
 Updated app/ml/forecasting.py, app/ml/train_forecast.py and app/ml/compare_models.py to stream daily sales within one SQLite snapshot. Added a regression in tests/test_forecast.py and recorded the read-only comparison in docs/INTEGRATION.md. Median preparation time decreased from 2.93 to 2.55 seconds. Daily arrays matched for the full workbook and the final cutoff. No shop data or published models were changed.
 
 Ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short` with temporary files under .venv. All 96 tests passed with 12 Prophet warnings. No numbered prompt remains. Separate approval is pending for publishing the forecast changes.
+
+## Dashboard review
+
+Forecast commit 71ea585 was pushed and verified on main. GitHub Actions run 51652575140 passed.
+
+Updated app/components/analytics.py, app/components/visuals.css and app/services/analytics.py. The Dashboard can jump from an empty period to the latest matching activity. Comparison help shows previous values. The chart highlights the highest positive time slot before grouping, except for cumulative views and single-slot data. Historical views omit live-only panels.
+
+Updated tests/test_analytics_dashboard.py and tests/browser_smoke.py. With TEMP and TMP inside .venv, ran `.\.venv\Scripts\python.exe -m pytest -q --tb=short` (97 passed, 12 Prophet warnings). With `$env:PYTHONPATH=(Resolve-Path .venv/browser-tools).Path`, ran `.\.venv\Scripts\python.exe tests/browser_smoke.py` (Chrome 159 passed, including the demo CSV date shortcut, peak and 11 page layouts at 1366 and 390 pixels). No numbered prompt remains. Dashboard review and publication approval are pending before moving to Inventory.
